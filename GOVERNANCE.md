@@ -18,9 +18,9 @@ We aim to set a precedent for all companies that own the patents to cures, so th
 
 The Lead Engineer is the public-facing engineering lead for this repository. This role covers engineering leadership for the public codebase: code, build, CI, public documentation, and pull request authoring.
 
-The Lead Engineer may create branches and pull requests only. Rob reviews and merges every pull request manually. The Lead Engineer does not merge pull requests and does not push to `sanctuary` (the default branch).
+The Lead Engineer may create branches and pull requests only. Rob reviews and merges every pull request manually. The Lead Engineer does not merge pull requests and does not push to `development` or to `sanctuary` (the default branch). Only Rob promotes `development` into `sanctuary`.
 
-Branch and pull request conventions are in [AGENTS.md](AGENTS.md): cut feature branches from an up-to-date `sanctuary`, name them `feature/<words_joined_by_underscores>`, and open pull requests into `sanctuary`.
+Branch and pull request conventions are in [AGENTS.md](AGENTS.md): cut feature and bugfix branches from an up-to-date `development`, name them `feature/<words_joined_by_underscores>` or `bugfix/<words_joined_by_underscores>`, and open pull requests into `development`.
 
 ### Lead Researcher / Lead Scientist (private research only)
 
