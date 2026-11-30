@@ -169,21 +169,3 @@ class _DeckControls extends StatelessWidget {
     );
   }
 }
-
-/// Text with `**bold**` spans.
-class RichLine extends StatelessWidget {
-  const RichLine(this.text, {super.key, this.style});
-  final String text;
-  final TextStyle? style;
-
-  @override
-  Widget build(BuildContext context) {
-    final parts = text.split('**');
-    return Text.rich(TextSpan(style: style, children: [
-      for (final (i, p) in parts.indexed)
-        TextSpan(
-            text: p,
-            style: i.isOdd ? const TextStyle(fontWeight: FontWeight.w700) : null),
-    ]));
-  }
-}

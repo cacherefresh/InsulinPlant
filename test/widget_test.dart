@@ -63,4 +63,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Mission Statement button opens and closes the dialog at 360px',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const InsulinPlantApp());
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pump();
+
+    expect(find.byTooltip('Mission Statement'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Mission Statement'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Eliminate fear of lack of insulin'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Close'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Eliminate fear of lack of insulin'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
