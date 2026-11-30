@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../data/mission_docs.dart';
+import 'common.dart';
 import 'simple_markdown.dart';
 
 const _barrier = Color(0x99000000);
@@ -177,6 +178,23 @@ class _MissionStatementDialogState extends State<MissionStatementDialog> {
                                       bodyStyle: bodyStyle,
                                       headingStyle: headingStyle,
                                     ),
+                                    if (_tab == 0) ...[
+                                      const SizedBox(height: 16),
+                                      const RobPlaceholder(entryId: 'mission'),
+                                    ] else ...[
+                                      const SizedBox(height: 16),
+                                      const RobPlaceholder(
+                                        entryId: 'immunosuppression',
+                                      ),
+                                      const SizedBox(height: 16),
+                                      const RobPlaceholder(
+                                        entryId: 'history_book',
+                                      ),
+                                      const SizedBox(height: 16),
+                                      const RobPlaceholder(
+                                        entryId: 'founder_letter_raw',
+                                      ),
+                                    ],
                                     const SizedBox(height: 24),
                                     const Divider(color: _closeBorder, height: 1),
                                     const SizedBox(height: 24),

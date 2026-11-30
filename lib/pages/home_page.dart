@@ -109,6 +109,8 @@ class HomePage extends StatelessWidget {
             'our side is purification.',
         badges: [Tag.estimate()],
       ),
+      SectionTitle('Governance'),
+      RobPlaceholder(entryId: 'governance_voting_rights'),
     ]);
   }
 }

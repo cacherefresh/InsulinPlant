@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/robs_words.dart';
 import '../data/sources.dart';
 
 /// Scrollable page body, centered and capped at a readable width.
@@ -277,14 +278,20 @@ class Timeline extends StatelessWidget {
   }
 }
 
-/// A clearly visible slot for text only Rob writes. Never filled by an agent.
+/// A red box for Rob's exact words, loaded from content/robs_words.yaml
+/// by [entryId]. Agents do not invent text for a vacant box.
 class RobPlaceholder extends StatelessWidget {
-  const RobPlaceholder(this.prompt, {super.key});
-  final String prompt;
+  const RobPlaceholder({super.key, required this.entryId});
+  final String entryId;
 
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
+    final labelStyle = Theme.of(context)
+        .textTheme
+        .labelLarge
+        ?.copyWith(color: c.error, fontWeight: FontWeight.w700);
+    final bodyStyle = Theme.of(context).textTheme.bodyMedium;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -296,13 +303,34 @@ class RobPlaceholder extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('🔴 [ROB — YOUR WORDS]',
-              style: Theme.of(context)
-                  .textTheme
-                  .labelLarge
-                  ?.copyWith(color: c.error, fontWeight: FontWeight.w700)),
+          Text("Rob's exact words", style: labelStyle),
           const SizedBox(height: 6),
-          Text(prompt, style: Theme.of(context).textTheme.bodyMedium),
+          FutureBuilder<List<RobsWordsEntry>>(
+            future: loadRobsWords(),
+            builder: (context, snap) {
+              if (snap.hasError) {
+                return Text(
+                  "Could not load Rob's exact words.",
+                  style: bodyStyle,
+                );
+              }
+              if (!snap.hasData) {
+                return const SizedBox(
+                  height: 24,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                );
+              }
+              final entry = robsWordsById(snap.data!, entryId);
+              return Text(entry.text, style: bodyStyle);
+            },
+          ),
         ],
       ),
     );

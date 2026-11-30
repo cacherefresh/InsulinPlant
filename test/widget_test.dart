@@ -78,9 +78,12 @@ void main() {
 
     await tester.tap(find.byTooltip('Mission Statement'));
     await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pump();
 
-    expect(find.textContaining('Eliminate fear of lack of insulin'), findsOneWidget);
+    expect(find.textContaining('Eliminate fear of lack of insulin'), findsNWidgets(2));
     expect(find.text("ROB'S DRAFT"), findsOneWidget);
+    expect(find.text("Rob's exact words"), findsWidgets);
     expect(tester.takeException(), isNull);
 
     await tester.scrollUntilVisible(

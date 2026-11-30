@@ -15,15 +15,14 @@ class AboutPage extends StatelessWidget {
           body: 'Fractional CTO, consultant, and senior software engineer. Type 1 '
               'diabetic since I was eight. That is why I am working on insulin.',
         ),
-        RobPlaceholder('Your personal paragraph: why this matters to you and what '
-            'living with Type 1 has cost. Nothing here was written for you.'),
+        RobPlaceholder(entryId: 'about_personal_paragraph'),
         SectionTitle('What I bring'),
         InfoCard(
           icon: Icons.biotech_outlined,
           title: 'Bioinformatics: NIH',
           body: 'Sequence and alignment pipelines (SAM/BAM, BLAST, MUMmer) in the '
               'Strategic Programs Division, first as a student and then on staff.',
-          child: RobPlaceholder('Confirm exact years and job title.'),
+          child: RobPlaceholder(entryId: 'about_nih_years'),
         ),
         InfoCard(
           icon: Icons.account_balance_outlined,
@@ -31,7 +30,7 @@ class AboutPage extends StatelessWidget {
           body: 'About ten years as lead software engineer across financial, policy, '
               'claims, actuarial, legal, audit, and regulatory systems. Sat in board '
               'meetings as the subject-matter-expert engineer.',
-          child: RobPlaceholder('Confirm exact years and title.'),
+          child: RobPlaceholder(entryId: 'about_allianz_years'),
         ),
         InfoCard(
           icon: Icons.security_outlined,
@@ -44,7 +43,7 @@ class AboutPage extends StatelessWidget {
           title: 'Education systems',
           body: 'Shipped education software across a dozen-plus states with a '
               '14-person team. Certificate in AI & Business, Johns Hopkins, 2026.',
-          child: RobPlaceholder('Confirm the company name.'),
+          child: RobPlaceholder(entryId: 'about_education_company'),
         ),
         SectionTitle('Teaching'),
         InfoCard(
@@ -65,8 +64,7 @@ class AboutPage extends StatelessWidget {
               'verified so far. Every number links to its source or is marked as an '
               'estimate.',
         ),
-        RobPlaceholder('Your GitHub profile link and any other links you want '
-            'public. No email or phone is shown here on purpose.'),
+        RobPlaceholder(entryId: 'about_public_links'),
       ]),
     );
   }

@@ -104,7 +104,8 @@ class _SlideView extends StatelessWidget {
             ),
           ),
         ),
-      if (slide.robPlaceholder != null) RobPlaceholder(slide.robPlaceholder!),
+      if (slide.robPlaceholder != null)
+        const RobPlaceholder(entryId: 'pitch_slide_10'),
       if (slide.tags.isNotEmpty || slide.sources.isNotEmpty)
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final tag in slide.tags) Tag(tag, warning: tag == 'Estimate'),
