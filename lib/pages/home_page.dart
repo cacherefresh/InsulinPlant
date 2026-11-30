@@ -111,6 +111,7 @@ class HomePage extends StatelessWidget {
       ),
       SectionTitle('Governance'),
       RobPlaceholder(entryId: 'governance_voting_rights'),
+      RobPlaceholder(entryId: 'cure_patent_precedent'),
     ]);
   }
 }

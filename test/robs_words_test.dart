@@ -16,6 +16,9 @@ void main() {
       expect(entry.pageLocation, isNotEmpty);
       expect(entry.text, isNotEmpty);
       expect(ids.add(entry.id), isTrue, reason: 'duplicate id ${entry.id}');
+      if (entry.source != null) {
+        expect(entry.source, isNotEmpty);
+      }
       if (entry.isPlaceholder) placeholders += 1;
     }
     expect(placeholders, greaterThanOrEqualTo(1));
@@ -31,5 +34,13 @@ void main() {
       robsWordsById(entries, 'founder_letter_raw').text.startsWith('Subject: InsulinPlant'),
       isTrue,
     );
+    final precedent = robsWordsById(entries, 'cure_patent_precedent');
+    expect(
+      precedent.text.trim(),
+      'We aim to set a precedent for all companies that own the patents to cures, '
+      'so that people with the disease that needs the cure to live control and own it.',
+    );
+    expect(precedent.source, 'dictated by voice Nov 30, 2026');
+    expect(precedent.group, 'governance');
   });
 }

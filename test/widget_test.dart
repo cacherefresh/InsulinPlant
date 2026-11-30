@@ -109,18 +109,33 @@ void main() {
     // The exact-words box sits under Rob's draft and can be below the fold
     // at 360px, so scroll it on-screen before asserting (offstage finds skip it).
     await tester.scrollUntilVisible(
-      find.descendant(of: dialog, matching: find.text("Rob's exact words")),
+      find.descendant(of: dialog, matching: find.text("Rob's exact words")).first,
       200,
       scrollable: find.byType(Scrollable).last,
     );
     expect(
       find.descendant(of: dialog, matching: find.text("Rob's exact words")),
-      findsOneWidget,
+      findsAtLeastNWidgets(1),
     );
     expect(
       find.descendant(
         of: dialog,
         matching: find.textContaining('The mission statement is:'),
+      ),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.descendant(
+        of: dialog,
+        matching: find.textContaining('precedent for all companies'),
+      ),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.textContaining('precedent for all companies'),
       ),
       findsOneWidget,
     );

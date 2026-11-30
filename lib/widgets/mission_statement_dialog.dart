@@ -181,6 +181,10 @@ class _MissionStatementDialogState extends State<MissionStatementDialog> {
                                     if (_tab == 0) ...[
                                       const SizedBox(height: 16),
                                       const RobPlaceholder(entryId: 'mission'),
+                                      const SizedBox(height: 16),
+                                      const RobPlaceholder(
+                                        entryId: 'cure_patent_precedent',
+                                      ),
                                     ] else ...[
                                       const SizedBox(height: 16),
                                       const RobPlaceholder(

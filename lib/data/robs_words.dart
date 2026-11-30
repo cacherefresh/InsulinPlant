@@ -7,12 +7,15 @@ class RobsWordsEntry {
     required this.group,
     required this.pageLocation,
     required this.text,
+    this.source,
   });
 
   final String id;
   final String group;
   final String pageLocation;
   final String text;
+  /// Optional attribution, such as when the words were dictated.
+  final String? source;
 
   /// True when this box is deliberately left unfilled.
   bool get isPlaceholder =>
@@ -41,7 +44,8 @@ void resetRobsWordsCache() {
 
 /// Minimal parser for the flat schema used by [robsWordsAsset]:
 /// a list of maps with `id`, `group`, `page_location`, and a `|` block
-/// for `text`. Comments and blank lines outside a block are ignored.
+/// for `text`. An optional `source` line is allowed. Comments and blank
+/// lines outside a block are ignored.
 List<RobsWordsEntry> parseRobsWordsYaml(String source) {
   final lines = source.split('\n');
   final entries = <RobsWordsEntry>[];
@@ -64,11 +68,13 @@ List<RobsWordsEntry> parseRobsWordsYaml(String source) {
         'Each Rob\'s exact words entry needs id, group, page_location, and text.',
       );
     }
+    final source = current['source'];
     entries.add(RobsWordsEntry(
       id: id,
       group: group,
       pageLocation: pageLocation,
       text: text,
+      source: (source == null || source.isEmpty) ? null : source,
     ));
     current.clear();
   }

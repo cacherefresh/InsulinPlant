@@ -120,6 +120,13 @@
     52 percent of all voting rights are non-dilutable, non-sellable
     equally divided by every type one diabetic and type three C diabetic in America.
 
+- id: cure_patent_precedent
+  group: governance
+  page_location: Home page, Governance, and Mission Statement popup, Mission tab
+  source: dictated by voice Nov 30, 2026
+  text: |
+    We aim to set a precedent for all companies that own the patents to cures, so that people with the disease that needs the cure to live control and own it.
+
 - id: about_personal_paragraph
   group: about
   page_location: About me, personal paragraph
