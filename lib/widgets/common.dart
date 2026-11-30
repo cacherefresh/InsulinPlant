@@ -280,9 +280,24 @@ class Timeline extends StatelessWidget {
 
 /// A red box for Rob's exact words, loaded from content/robs_words.yaml
 /// by [entryId]. Agents do not invent text for a vacant box.
-class RobPlaceholder extends StatelessWidget {
+class RobPlaceholder extends StatefulWidget {
   const RobPlaceholder({super.key, required this.entryId});
   final String entryId;
+
+  @override
+  State<RobPlaceholder> createState() => _RobPlaceholderState();
+}
+
+class _RobPlaceholderState extends State<RobPlaceholder> {
+  Future<List<RobsWordsEntry>>? _future;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Capture the future once. Creating a new Future in build() would reset
+    // FutureBuilder and can miss a load that already finished.
+    _future ??= loadRobsWords(DefaultAssetBundle.of(context));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -306,7 +321,7 @@ class RobPlaceholder extends StatelessWidget {
           Text("Rob's exact words", style: labelStyle),
           const SizedBox(height: 6),
           FutureBuilder<List<RobsWordsEntry>>(
-            future: loadRobsWords(),
+            future: _future,
             builder: (context, snap) {
               if (snap.hasError) {
                 return Text(
@@ -319,7 +334,7 @@ class RobPlaceholder extends StatelessWidget {
                 // pumpAndSettle from ever finishing in widget tests.
                 return const SizedBox(height: 24);
               }
-              final entry = robsWordsById(snap.data!, entryId);
+              final entry = robsWordsById(snap.data!, widget.entryId);
               return Text(entry.text, style: bodyStyle);
             },
           ),

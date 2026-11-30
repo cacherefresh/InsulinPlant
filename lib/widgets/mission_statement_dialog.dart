@@ -289,14 +289,9 @@ class _DraftSection extends StatelessWidget {
               );
             }
             if (!snap.hasData) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: CircularProgressIndicator(
-                    color: _closeText,
-                  ),
-                ),
-              );
+              // Static placeholder. A CircularProgressIndicator would
+              // keep pumpAndSettle from finishing in widget tests.
+              return const SizedBox(height: 24);
             }
             return SimpleMarkdown(
               snap.data!,

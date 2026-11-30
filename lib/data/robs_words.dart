@@ -25,22 +25,18 @@ const placeholderRobsExactWords = "Placeholder Rob's exact Words here";
 
 const robsWordsAsset = 'content/robs_words.yaml';
 
-Future<List<RobsWordsEntry>>? _cachedLoad;
+final _cachedLoads = <AssetBundle, Future<List<RobsWordsEntry>>>{};
 
-/// Loads and parses [robsWordsAsset]. The result is cached for the app
-/// lifetime when using the default [rootBundle]. Pass [bundle] in tests
-/// to skip the cache.
+/// Loads and parses [robsWordsAsset]. Futures are cached per [AssetBundle]
+/// so a load started against a disposed test binding is not reused.
 Future<List<RobsWordsEntry>> loadRobsWords([AssetBundle? bundle]) {
-  if (bundle != null) {
-    return bundle.loadString(robsWordsAsset).then(parseRobsWordsYaml);
-  }
-  return _cachedLoad ??=
-      rootBundle.loadString(robsWordsAsset).then(parseRobsWordsYaml);
+  final b = bundle ?? rootBundle;
+  return _cachedLoads[b] ??= b.loadString(robsWordsAsset).then(parseRobsWordsYaml);
 }
 
-/// Clears the default-bundle cache. For tests only.
+/// Clears the per-bundle cache. For tests only.
 void resetRobsWordsCache() {
-  _cachedLoad = null;
+  _cachedLoads.clear();
 }
 
 /// Minimal parser for the flat schema used by [robsWordsAsset]:
