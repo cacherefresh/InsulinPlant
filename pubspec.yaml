@@ -63,6 +63,8 @@ flutter:
     - pitch_deck/
     - docs/MISSION.md
     - docs/FOUNDER_LETTER.md
+    - docs/MISSION_ALT_DRAFT.md
+    - docs/FOUNDER_LETTER_ALT_DRAFT.md
 
   # To add assets to your application, add an assets section, like this:
   # assets:

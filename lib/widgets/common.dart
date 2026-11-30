@@ -310,20 +310,43 @@ class RobPlaceholder extends StatelessWidget {
 }
 
 
-/// Text with `**bold**` spans. Used by the Pitch tab and the Mission pane.
+/// Text with `**bold**` and `*italic*` spans. Used by the Pitch tab and the
+/// Mission pane.
 class RichLine extends StatelessWidget {
   const RichLine(this.text, {super.key, this.style});
   final String text;
   final TextStyle? style;
 
+  static List<InlineSpan> _italicSpans(String text, TextStyle? style) {
+    final parts = text.split('*');
+    if (parts.length == 1 || parts.length.isEven) {
+      return [TextSpan(text: text, style: style)];
+    }
+    return [
+      for (final (i, part) in parts.indexed)
+        TextSpan(
+          text: part,
+          style: i.isOdd
+              ? (style ?? const TextStyle()).merge(
+                  const TextStyle(fontStyle: FontStyle.italic),
+                )
+              : style,
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final parts = text.split('**');
     return Text.rich(TextSpan(style: style, children: [
-      for (final (i, p) in parts.indexed)
-        TextSpan(
-            text: p,
-            style: i.isOdd ? const TextStyle(fontWeight: FontWeight.w700) : null),
+      for (final (i, part) in parts.indexed)
+        ..._italicSpans(
+          part,
+          i.isOdd
+              ? (style ?? const TextStyle())
+                  .merge(const TextStyle(fontWeight: FontWeight.w700))
+              : style,
+        ),
     ]));
   }
 }

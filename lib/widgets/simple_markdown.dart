@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'common.dart';
 
 /// Renders a small subset of markdown the same way the Pitch tab does:
-/// `#` / `##` headings, paragraphs, and `**bold**` via [RichLine].
+/// `#` / `##` headings, bullet lists, paragraphs, and `**bold**` / `*italic*` via [RichLine].
 class SimpleMarkdown extends StatelessWidget {
   const SimpleMarkdown(
     this.markdown, {
@@ -41,6 +41,18 @@ class SimpleMarkdown extends StatelessWidget {
           child: Semantics(
             header: true,
             child: Text(line.substring(3), style: subheadingStyle ?? headingStyle),
+          ),
+        ));
+      } else if (line.trimLeft().startsWith('- ')) {
+        final bullet = line.trimLeft().substring(2);
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('•  ', style: bodyStyle),
+              Expanded(child: RichLine(bullet, style: bodyStyle)),
+            ],
           ),
         ));
       } else {

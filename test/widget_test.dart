@@ -80,6 +80,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Eliminate fear of lack of insulin'), findsOneWidget);
+    expect(find.text("ROB'S DRAFT"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.scrollUntilVisible(
+      find.text('Alternative draft (Lead Scientist)'),
+      400,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Alternative draft (Lead Scientist)'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.widgetWithText(TextButton, 'Close'));

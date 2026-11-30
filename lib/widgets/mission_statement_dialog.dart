@@ -55,6 +55,8 @@ class _MissionStatementDialogState extends State<MissionStatementDialog> {
   final _scroll = ScrollController();
   late final Future<String> _mission = loadMissionMarkdown();
   late final Future<String> _letter = loadFounderLetterMarkdown();
+  late final Future<String> _missionAlt = loadMissionAltMarkdown();
+  late final Future<String> _letterAlt = loadFounderLetterAltMarkdown();
 
   @override
   void dispose() {
@@ -169,41 +171,20 @@ class _MissionStatementDialogState extends State<MissionStatementDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
-                                      "ROB'S DRAFT",
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        letterSpacing: 3.3,
-                                        color: _eyebrow,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    FutureBuilder<String>(
+                                    _DraftSection(
+                                      label: "ROB'S DRAFT",
                                       future: _tab == 0 ? _mission : _letter,
-                                      builder: (context, snap) {
-                                        if (snap.hasError) {
-                                          return Text(
-                                            'Could not load this draft.',
-                                            style: bodyStyle,
-                                          );
-                                        }
-                                        if (!snap.hasData) {
-                                          return const Padding(
-                                            padding: EdgeInsets.symmetric(vertical: 24),
-                                            child: Center(
-                                              child: CircularProgressIndicator(
-                                                color: _closeText,
-                                              ),
-                                            ),
-                                          );
-                                        }
-                                        return SimpleMarkdown(
-                                          snap.data!,
-                                          bodyStyle: bodyStyle,
-                                          headingStyle: headingStyle,
-                                        );
-                                      },
+                                      bodyStyle: bodyStyle,
+                                      headingStyle: headingStyle,
+                                    ),
+                                    const SizedBox(height: 24),
+                                    const Divider(color: _closeBorder, height: 1),
+                                    const SizedBox(height: 24),
+                                    _DraftSection(
+                                      label: 'Alternative draft (Lead Scientist)',
+                                      future: _tab == 0 ? _missionAlt : _letterAlt,
+                                      bodyStyle: bodyStyle,
+                                      headingStyle: headingStyle,
                                     ),
                                   ],
                                 ),
@@ -248,6 +229,65 @@ class _MissionStatementDialogState extends State<MissionStatementDialog> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _DraftSection extends StatelessWidget {
+  const _DraftSection({
+    required this.label,
+    required this.future,
+    required this.bodyStyle,
+    required this.headingStyle,
+  });
+
+  final String label;
+  final Future<String> future;
+  final TextStyle bodyStyle;
+  final TextStyle headingStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            letterSpacing: 3.3,
+            color: _eyebrow,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 12),
+        FutureBuilder<String>(
+          future: future,
+          builder: (context, snap) {
+            if (snap.hasError) {
+              return Text(
+                'Could not load this draft.',
+                style: bodyStyle,
+              );
+            }
+            if (!snap.hasData) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    color: _closeText,
+                  ),
+                ),
+              );
+            }
+            return SimpleMarkdown(
+              snap.data!,
+              bodyStyle: bodyStyle,
+              headingStyle: headingStyle,
+            );
+          },
+        ),
+      ],
     );
   }
 }
