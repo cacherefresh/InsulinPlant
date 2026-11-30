@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:insulin_plant/data/capacity.dart';
 import 'package:insulin_plant/data/slides.dart';
 import 'package:insulin_plant/main.dart';
+import 'package:insulin_plant/widgets/mission_statement_dialog.dart';
 
 void main() {
   test('capacity math matches the notes', () {
@@ -81,10 +82,27 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Eliminate fear of lack of insulin'), findsAtLeastNWidgets(1));
-    expect(find.textContaining('The mission statement is:'), findsOneWidget);
-    expect(find.text("ROB'S DRAFT"), findsOneWidget);
-    expect(find.text("Rob's exact words"), findsOneWidget);
+    final dialog = find.byType(MissionStatementDialog);
+    expect(dialog, findsOneWidget);
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.textContaining('Eliminate fear of lack of insulin'),
+      ),
+      findsAtLeastNWidgets(1),
+    );
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.textContaining('The mission statement is:'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: dialog, matching: find.text("ROB'S DRAFT")), findsOneWidget);
+    expect(
+      find.descendant(of: dialog, matching: find.text("Rob's exact words")),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
 
     await tester.scrollUntilVisible(
