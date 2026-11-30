@@ -65,3 +65,7 @@ One-time setup on github.com/cacherefresh/InsulinPlant:
 To build by hand: `flutter build web --release --base-href /`. The site is served from the
 domain root, so the base href is `/`. If the custom domain is ever removed, it becomes
 `/InsulinPlant/` again.
+
+## Mission and founder letter
+
+The mission statement is in [docs/MISSION.md](docs/MISSION.md). A founder letter is in [docs/FOUNDER_LETTER.md](docs/FOUNDER_LETTER.md).
