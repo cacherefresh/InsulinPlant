@@ -66,3 +66,4 @@ fails on layout overflow. Don't commit with it red.
 | Page text | `lib/pages/*.dart` |
 | Pitch slides (the app reads these) | `pitch_deck/slide_NN_*.md`, format in `pitch_deck/README.md` |
 | Private drafts (git-ignored, never commit) | `DRAFT_EMAIL_NEXT_STEPS/` |
+| Governance, voting rights, mission, and public roles | `GOVERNANCE.md` |
