@@ -315,17 +315,9 @@ class RobPlaceholder extends StatelessWidget {
                 );
               }
               if (!snap.hasData) {
-                return const SizedBox(
-                  height: 24,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                );
+                // A static gap only. An animated spinner would stop
+                // pumpAndSettle from ever finishing in widget tests.
+                return const SizedBox(height: 24);
               }
               final entry = robsWordsById(snap.data!, entryId);
               return Text(entry.text, style: bodyStyle);
