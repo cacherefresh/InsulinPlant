@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/robs_words.dart';
 import '../data/sources.dart';
 
 /// Scrollable page body, centered and capped at a readable width.
@@ -277,14 +278,35 @@ class Timeline extends StatelessWidget {
   }
 }
 
-/// A clearly visible slot for text only Rob writes. Never filled by an agent.
-class RobPlaceholder extends StatelessWidget {
-  const RobPlaceholder(this.prompt, {super.key});
-  final String prompt;
+/// A red box for Rob's exact words, loaded from content/robs_words.yaml
+/// by [entryId]. Agents do not invent text for a vacant box.
+class RobPlaceholder extends StatefulWidget {
+  const RobPlaceholder({super.key, required this.entryId});
+  final String entryId;
+
+  @override
+  State<RobPlaceholder> createState() => _RobPlaceholderState();
+}
+
+class _RobPlaceholderState extends State<RobPlaceholder> {
+  Future<List<RobsWordsEntry>>? _future;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Capture the future once. Creating a new Future in build() would reset
+    // FutureBuilder and can miss a load that already finished.
+    _future ??= loadRobsWords(DefaultAssetBundle.of(context));
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
+    final labelStyle = Theme.of(context)
+        .textTheme
+        .labelLarge
+        ?.copyWith(color: c.error, fontWeight: FontWeight.w700);
+    final bodyStyle = Theme.of(context).textTheme.bodyMedium;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -296,15 +318,70 @@ class RobPlaceholder extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('🔴 [ROB — YOUR WORDS]',
-              style: Theme.of(context)
-                  .textTheme
-                  .labelLarge
-                  ?.copyWith(color: c.error, fontWeight: FontWeight.w700)),
+          Text("Rob's exact words", style: labelStyle),
           const SizedBox(height: 6),
-          Text(prompt, style: Theme.of(context).textTheme.bodyMedium),
+          FutureBuilder<List<RobsWordsEntry>>(
+            future: _future,
+            builder: (context, snap) {
+              if (snap.hasError) {
+                return Text(
+                  "Could not load Rob's exact words.",
+                  style: bodyStyle,
+                );
+              }
+              if (!snap.hasData) {
+                // A static gap only. An animated spinner would stop
+                // pumpAndSettle from ever finishing in widget tests.
+                return const SizedBox(height: 24);
+              }
+              final entry = robsWordsById(snap.data!, widget.entryId);
+              return Text(entry.text, style: bodyStyle);
+            },
+          ),
         ],
       ),
     );
+  }
+}
+
+
+/// Text with `**bold**` and `*italic*` spans. Used by the Pitch tab and the
+/// Mission pane.
+class RichLine extends StatelessWidget {
+  const RichLine(this.text, {super.key, this.style});
+  final String text;
+  final TextStyle? style;
+
+  static List<InlineSpan> _italicSpans(String text, TextStyle? style) {
+    final parts = text.split('*');
+    if (parts.length == 1 || parts.length.isEven) {
+      return [TextSpan(text: text, style: style)];
+    }
+    return [
+      for (final (i, part) in parts.indexed)
+        TextSpan(
+          text: part,
+          style: i.isOdd
+              ? (style ?? const TextStyle()).merge(
+                  const TextStyle(fontStyle: FontStyle.italic),
+                )
+              : style,
+        ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = text.split('**');
+    return Text.rich(TextSpan(style: style, children: [
+      for (final (i, part) in parts.indexed)
+        ..._italicSpans(
+          part,
+          i.isOdd
+              ? (style ?? const TextStyle())
+                  .merge(const TextStyle(fontWeight: FontWeight.w700))
+              : style,
+        ),
+    ]));
   }
 }

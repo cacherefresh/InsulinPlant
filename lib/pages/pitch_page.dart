@@ -104,7 +104,8 @@ class _SlideView extends StatelessWidget {
             ),
           ),
         ),
-      if (slide.robPlaceholder != null) RobPlaceholder(slide.robPlaceholder!),
+      if (slide.robPlaceholder != null)
+        const RobPlaceholder(entryId: 'pitch_slide_10'),
       if (slide.tags.isNotEmpty || slide.sources.isNotEmpty)
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final tag in slide.tags) Tag(tag, warning: tag == 'Estimate'),
@@ -167,23 +168,5 @@ class _DeckControls extends StatelessWidget {
             tooltip: 'Next slide', onPressed: onNext, icon: const Icon(Icons.chevron_right)),
       ]),
     );
-  }
-}
-
-/// Text with `**bold**` spans.
-class RichLine extends StatelessWidget {
-  const RichLine(this.text, {super.key, this.style});
-  final String text;
-  final TextStyle? style;
-
-  @override
-  Widget build(BuildContext context) {
-    final parts = text.split('**');
-    return Text.rich(TextSpan(style: style, children: [
-      for (final (i, p) in parts.indexed)
-        TextSpan(
-            text: p,
-            style: i.isOdd ? const TextStyle(fontWeight: FontWeight.w700) : null),
-    ]));
   }
 }
