@@ -65,3 +65,7 @@ One-time setup on github.com/cacherefresh/InsulinPlant:
 To build by hand: `flutter build web --release --base-href /`. The site is served from the
 domain root, so the base href is `/`. If the custom domain is ever removed, it becomes
 `/InsulinPlant/` again.
+
+## Governance
+
+Ownership, voting rights, mission, and public engineering roles are documented in [GOVERNANCE.md](GOVERNANCE.md).
