@@ -7,6 +7,7 @@ import 'pages/home_page.dart';
 import 'pages/patent_page.dart';
 import 'pages/pitch_page.dart';
 import 'pages/sites_page.dart';
+import 'widgets/publications_footer.dart';
 
 class _Tab {
   const _Tab(this.label, this.title, this.icon, this.selectedIcon, this.page);
@@ -61,7 +62,16 @@ class _AppShellState extends State<AppShell> {
           ),
         ],
       ),
-      body: IndexedStack(index: _index, children: [for (final t in _tabs) t.page]),
+      body: Column(
+        children: [
+          Expanded(
+            child: IndexedStack(
+                index: _index, children: [for (final t in _tabs) t.page]),
+          ),
+          // Publications footer: the two technical reviews and Protocol.
+          const PublicationsFooter(),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
