@@ -6,8 +6,9 @@ const _flame = Color(0xFFFF8A1F);
 const _gold = Color(0xFFFFD23F);
 
 /// The page background: a safflower drawn in light on the page, with a
-/// few petals drifting down past it. Purely decorative; it takes no taps and
-/// sits behind [child].
+/// few petals drifting down past it. One flower drops seeds that turn to oil
+/// and fill a vial, and the filled vials ride a line along the bottom of the
+/// page and out through a door to the patient. Purely decorative; it takes no taps and sits behind [child].
 class SafflowerBackdrop extends StatefulWidget {
   const SafflowerBackdrop({super.key, required this.child});
   final Widget child;
@@ -62,7 +63,15 @@ class _SafflowerBackdropState extends State<SafflowerBackdrop>
         Positioned.fill(
           child: IgnorePointer(
             child: RepaintBoundary(
-              child: CustomPaint(painter: _PetalPainter(_clock)),
+              child: CustomPaint(
+                painter: _PetalPainter(_clock),
+                foregroundPainter: _LinePainter(
+                  _clock,
+                  ink: Theme.of(context).colorScheme.onSurface,
+                  accent: Theme.of(context).colorScheme.primary,
+                  page: Theme.of(context).colorScheme.surface,
+                ),
+              ),
             ),
           ),
         ),
@@ -70,6 +79,28 @@ class _SafflowerBackdropState extends State<SafflowerBackdrop>
       ],
     );
   }
+}
+
+/// Where the plant stands on a page of [size]: its height, where its root
+/// sits, and whether the page is phone-narrow.
+({double h, double baseX, bool narrow}) _stand(Size size) {
+  final narrow = size.width < 700;
+  final h = math.min(size.height * 0.96, 860.0);
+  // On the left, clear of the "In short" panel on the right.
+  return (h: h, baseX: narrow ? 58.0 : math.max(150.0, h * 0.30), narrow: narrow);
+}
+
+/// The tip of the branch whose flower drops the seeds, in plant units. It is
+/// a high flower to the right of the stem: the seeds get a long fall, the
+/// vial under it stands clear of the stem, and on a wide page both stay in
+/// the margin beside the text.
+const _seedTip = Offset(0.16, -0.83);
+
+/// The same spot on the page.
+Offset _seedHead(Size size) {
+  final at = _stand(size);
+  return Offset(
+      at.baseX + _seedTip.dx * at.h, size.height + 4 + _seedTip.dy * at.h);
 }
 
 /// A point on the curve from [a] to [b] bent toward [c], and which way the
@@ -91,10 +122,7 @@ class _PlantPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final narrow = size.width < 700;
-    final h = math.min(size.height * 0.96, 860.0);
-    // On the left, clear of the "In short" panel on the right.
-    final baseX = narrow ? 58.0 : math.max(150.0, h * 0.30);
+    final (:h, :baseX, :narrow) = _stand(size);
     // Fainter on a phone, where it sits behind the text.
     final strength = narrow ? 0.42 : 1.0;
 
@@ -233,7 +261,7 @@ class _PlantPainter extends CustomPainter {
       (0.26, Offset(-0.25, -0.50)),
       (0.38, Offset(0.23, -0.60)),
       (0.52, Offset(-0.19, -0.74)),
-      (0.66, Offset(0.16, -0.83)),
+      (0.66, _seedTip),
     ];
     for (final (t, tip) in branches) {
       final (from, _) = _along(root, bendAt, crown, t);
@@ -330,4 +358,260 @@ class _PetalPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PetalPainter oldDelegate) => false;
+}
+
+/// The line along the bottom of the page. A flower drops three seeds; on the
+/// way down each turns into a drop of oil and lands in the empty vial waiting
+/// below. Empty vials come in from the left. When the one under the flower is
+/// full the line moves one place to the right, the vial is capped as it goes,
+/// and the next empty one takes its place. At the right-hand end the capped
+/// vials leave through a door marked "to Diabetic Patient".
+class _LinePainter extends CustomPainter {
+  _LinePainter(
+    this.clock, {
+    required this.ink,
+    required this.accent,
+    required this.page,
+  }) : super(repaint: clock);
+
+  final Animation<double> clock;
+
+  /// The colour glass and the belt are drawn in, from the theme in use.
+  final Color ink;
+
+  /// The door's frame and sign, and the colour of the page behind it.
+  final Color accent;
+  final Color page;
+
+  /// Vials filled per lap of the clock. A whole number, so the loop has no
+  /// visible seam: at 90 seconds a lap, each vial takes six.
+  static const _cycles = 15;
+
+  /// The first part of each cycle, while the line moves one place along.
+  static const _move = 0.15;
+
+  /// When each of the three seeds lets go, and how long it takes to land.
+  static const _starts = [0.15, 0.34, 0.53];
+  static const _fall = 0.26;
+
+  static const _spacing = 64.0;
+  static const _seed = Color(0xFFF3E9D2);
+  static const _oil = Color(0xFFFFC533);
+  static const _insulin = Color(0xFFBFE9FF);
+
+  static double _smooth(double t) {
+    final x = t.clamp(0.0, 1.0);
+    return x * x * (3 - 2 * x);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = (clock.value * _cycles) % 1.0;
+    final head = _seedHead(size);
+    final strength = _stand(size).narrow ? 0.55 : 0.85;
+    final beltY = size.height - 8;
+    final moved = c < _move ? _smooth(c / _move) : 1.0;
+
+    // The belt, with ticks that travel so it reads as moving.
+    final rail = Paint()
+      ..color = ink.withValues(alpha: 0.30 * strength)
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(0, beltY), Offset(size.width, beltY), rail);
+    final start = head.dx % 16 - 16 + (moved * _spacing) % 16;
+    for (var x = start; x < size.width + 16; x += 16) {
+      canvas.drawLine(Offset(x, beltY + 2), Offset(x + 3, beltY + 6), rail);
+    }
+
+    // How full the vial under the flower is: a third for each drop landed.
+    var level = 0.0;
+    for (final at in _starts) {
+      level += _smooth((c - at - _fall) / 0.05) / 3;
+    }
+
+    // Vials to the left of the flower are still empty, the one under it is
+    // filling, and those to the right are full and capped.
+    final door = Rect.fromLTRB(
+        size.width - 58, beltY - 56, size.width - 14, beltY);
+    _doorway(canvas, door, strength);
+    canvas.save();
+    // Vials vanish as they pass through the middle of the doorway.
+    canvas.clipRect(Rect.fromLTRB(0, 0, door.center.dx, size.height));
+    final done = -((size.width - head.dx) / _spacing).ceil() - 1;
+    final waiting = (head.dx / _spacing).ceil() + 1;
+    for (var m = done; m <= waiting; m++) {
+      final x = head.dx - (m + 1 - moved) * _spacing;
+      _vial(
+        canvas,
+        Offset(x, beltY),
+        strength,
+        fill: m < 0 ? 1 : (m == 0 ? level : 0),
+        // The cap goes on as the vial pulls away from under the flower.
+        sealed: m < -1 ? 1 : (m == -1 ? moved : 0),
+      );
+    }
+    canvas.restore();
+    _doorFrame(canvas, door, size, strength);
+
+    // The seeds, and the oil they become.
+    final mouth = Offset(head.dx, beltY - 34);
+    for (var i = 0; i < _starts.length; i++) {
+      final t = (c - _starts[i]) / _fall;
+      if (t <= 0 || t >= 1) continue;
+      final at = Offset(
+        head.dx + math.sin(t * 7 + i * 2.1) * 4 * (1 - t),
+        head.dy + (mouth.dy - head.dy) * math.pow(t, 1.7),
+      );
+      final turned = _smooth((t - 0.30) / 0.25);
+
+      if (turned < 1) {
+        canvas.save();
+        canvas.translate(at.dx, at.dy);
+        canvas.rotate(t * 5 + i);
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset.zero, width: 4.5, height: 9),
+          Paint()..color = _seed.withValues(alpha: (1 - turned) * strength),
+        );
+        canvas.restore();
+      }
+      if (turned > 0) {
+        const r = 3.6;
+        canvas.drawCircle(
+          at,
+          r * 2.2,
+          Paint()
+            ..color = _oil.withValues(alpha: 0.30 * turned * strength)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(at.dx, at.dy - r * 2.3)
+            ..quadraticBezierTo(at.dx + r * 1.3, at.dy - r * 0.2, at.dx + r, at.dy + r * 0.3)
+            ..arcToPoint(Offset(at.dx - r, at.dy + r * 0.3),
+                radius: const Radius.circular(r))
+            ..quadraticBezierTo(at.dx - r * 1.3, at.dy - r * 0.2, at.dx, at.dy - r * 2.3),
+          Paint()..color = _oil.withValues(alpha: turned * strength),
+        );
+      }
+    }
+  }
+
+  static RRect _arch(Rect door) => RRect.fromRectAndCorners(door,
+      topLeft: const Radius.circular(20), topRight: const Radius.circular(20));
+
+  /// The dark opening of the door, drawn under the vials.
+  void _doorway(Canvas canvas, Rect door, double strength) {
+    canvas.drawRRect(_arch(door), Paint()..color = page);
+    canvas.drawRRect(
+      _arch(door),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            accent.withValues(alpha: 0.04 * strength),
+            accent.withValues(alpha: 0.30 * strength),
+          ],
+        ).createShader(door),
+    );
+  }
+
+  /// The door's frame, its far half, and the sign over it, drawn over the
+  /// vials so they are seen going in.
+  void _doorFrame(Canvas canvas, Rect door, Size size, double strength) {
+    canvas.drawRRect(
+      _arch(door),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = accent.withValues(alpha: 0.75 * strength),
+    );
+
+    final sign = TextPainter(
+      text: TextSpan(
+        text: 'to Diabetic Patient',
+        style: TextStyle(
+          fontFamily: 'Exo 2',
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.2,
+          color: accent.withValues(alpha: 0.95 * strength),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final plate = Rect.fromLTWH(
+      size.width - 8 - sign.width - 14,
+      door.top - sign.height - 14,
+      sign.width + 14,
+      sign.height + 8,
+    );
+    final shape = RRect.fromRectAndRadius(plate, const Radius.circular(6));
+    canvas.drawRRect(shape, Paint()..color = page.withValues(alpha: 0.85));
+    canvas.drawRRect(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = accent.withValues(alpha: 0.55 * strength),
+    );
+    sign.paint(canvas, plate.topLeft + const Offset(7, 4));
+  }
+
+  /// How much of a full vial is liquid. The rest is the air left under the cap.
+  static const _full = 0.9;
+
+  /// One vial standing on the belt at [foot]. [fill] is how far along filling
+  /// it is, 0 to 1, where 1 leaves a tenth of the vial as air.
+  /// [sealed] is how far along it is from open and oil-gold to capped,
+  /// labelled and clear.
+  void _vial(Canvas canvas, Offset foot, double strength,
+      {required double fill, required double sealed}) {
+    final x = foot.dx;
+    final y = foot.dy;
+    final body = RRect.fromLTRBR(x - 10, y - 28, x + 10, y, const Radius.circular(4));
+    final neck = Rect.fromLTRB(x - 5, y - 33, x + 5, y - 28);
+    final lip = RRect.fromLTRBR(x - 7, y - 36, x + 7, y - 33, const Radius.circular(1.5));
+
+    if (fill > 0) {
+      canvas.save();
+      canvas.clipRRect(body.deflate(1.5));
+      canvas.drawRect(
+        Rect.fromLTRB(x - 10, y - 1.5 - 25 * _full * fill, x + 10, y),
+        Paint()
+          ..color = Color.lerp(_oil, _insulin, sealed)!
+              .withValues(alpha: 0.78 * strength),
+      );
+      canvas.restore();
+    }
+
+    final glass = Paint()..color = ink.withValues(alpha: 0.06 * strength);
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = ink.withValues(alpha: 0.55 * strength);
+    canvas.drawRRect(body, glass);
+    canvas.drawRRect(body, edge);
+    canvas.drawRect(neck, edge);
+    canvas.drawRRect(lip, edge);
+
+    if (sealed > 0) {
+      // The label, then the cap.
+      canvas.drawRect(
+        Rect.fromLTRB(x - 8.5, y - 19, x + 8.5, y - 9),
+        Paint()..color = ink.withValues(alpha: 0.22 * sealed * strength),
+      );
+      canvas.drawRRect(
+        RRect.fromLTRBR(x - 8, y - 39 - 6 * (1 - sealed), x + 8,
+            y - 33 - 6 * (1 - sealed), const Radius.circular(2)),
+        Paint()..color = _flame.withValues(alpha: sealed * strength),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LinePainter oldDelegate) =>
+      oldDelegate.ink != ink ||
+      oldDelegate.accent != accent ||
+      oldDelegate.page != page;
 }
