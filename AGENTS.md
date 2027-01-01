@@ -140,3 +140,4 @@ fails on layout overflow. Don't commit with it red.
 | The safflower, falling petals, vial line and gene lens behind every page | `lib/widgets/safflower_backdrop.dart`. The gene cassette drawn in the lens is the real one from US 7,547,821: phaseolin promoter, oleosin, trypsin-cleavable linker, insulin. Don't change those names without a source |
 | Pitch slides (the app reads these) | `pitch_deck/slide_NN_*.md`, format in `pitch_deck/README.md` |
 | Private drafts (git-ignored, never commit) | `DRAFT_EMAIL_NEXT_STEPS/` |
+| Governance, voting rights, mission, and public roles | `GOVERNANCE.md` |
