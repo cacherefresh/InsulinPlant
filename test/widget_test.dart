@@ -1,5 +1,10 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:insulin_plant/data/capacity.dart';
 import 'package:insulin_plant/data/contact.dart';
 import 'package:insulin_plant/data/publications.dart';
@@ -9,6 +14,9 @@ import 'package:insulin_plant/data/how_it_works.dart';
 import 'package:insulin_plant/widgets/how_it_works_panel.dart';
 import 'package:insulin_plant/widgets/safflower_backdrop.dart';
 import 'package:insulin_plant/main.dart';
+import 'package:insulin_plant/pages/contact_page.dart';
+import 'package:insulin_plant/theme.dart';
+import 'package:insulin_plant/widgets/crystal.dart';
 
 void main() {
   // The falling petals never stop, which would keep pumpAndSettle waiting.
@@ -516,5 +524,387 @@ void main() {
     await settleWith(tester);
     expect(find.byTooltip('Theme: automatic (light)'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+  group('contact form', () {
+    const endpoint = 'https://contact.example.invalid/exec';
+    late List<Uri> launched;
+    late List<http.Request> requests;
+
+    setUp(() {
+      launched = [];
+      requests = [];
+    });
+
+    MockClient mock(Future<http.Response> Function(http.Request) handler) =>
+        MockClient((request) {
+          requests.add(request);
+          return handler(request);
+        });
+
+    Future<void> open(
+      WidgetTester tester, {
+      String target = '',
+      http.Client? client,
+      Size size = const Size(360, 1600),
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Palette.light),
+          home: ContactPage(
+            endpoint: target,
+            // A default mock ensures no test can reach the network.
+            client:
+                client ?? mock((_) async => http.Response('{"ok":true}', 200)),
+            launcher: (uri) async {
+              launched.add(uri);
+              return true;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> fill(WidgetTester tester) async {
+      const values = {
+        'First name': 'Ada',
+        'Last name': 'Lovelace',
+        'Email': 'ada@example.com',
+        'Organization (optional)': 'Analytical Engines',
+        'Phone number (optional)': '555 0100',
+        'Subject': 'Seeds & plants',
+        'Message': 'Hello + café = good.\nSecond line.',
+      };
+      for (final entry in values.entries) {
+        final field = find.widgetWithText(TextFormField, entry.key);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, entry.value);
+      }
+    }
+
+    Future<void> pressSubmit(WidgetTester tester) async {
+      final button = find.widgetWithText(FilledButton, 'Submit');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pump();
+    }
+
+    String messageText(WidgetTester tester) => tester
+        .widget<TextFormField>(find.widgetWithText(TextFormField, 'Message'))
+        .controller!
+        .text;
+
+    for (final direct in [false, true]) {
+      final mode = direct ? 'direct' : 'mailto';
+      final target = direct ? endpoint : '';
+
+      testWidgets('validates required fields and email ($mode)', (
+        tester,
+      ) async {
+        await open(tester, target: target);
+        await pressSubmit(tester);
+        await tester.pumpAndSettle();
+        expect(find.text('This one is needed'), findsNWidgets(5));
+        expect(launched, isEmpty);
+        expect(requests, isEmpty);
+
+        await fill(tester);
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Email'),
+          'not-an-email',
+        );
+        await pressSubmit(tester);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('That does not look like an email address'),
+          findsOneWidget,
+        );
+        expect(launched, isEmpty);
+        expect(requests, isEmpty);
+      });
+
+      for (final width in [360.0, 1280.0]) {
+        testWidgets('renders without overflow at ${width.toInt()}px ($mode)', (
+          tester,
+        ) async {
+          await open(tester, target: target, size: Size(width, 800));
+          expect(tester.takeException(), isNull);
+          await tester.scrollUntilVisible(
+            find.widgetWithText(FilledButton, 'Submit'),
+            300,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          expect(find.widgetWithText(FilledButton, 'Submit'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('honeypot exists, hidden and not focusable', (tester) async {
+      await open(tester, target: endpoint);
+      final honeypot = find.byKey(
+        const Key('contact_honeypot'),
+        skipOffstage: false,
+      );
+      expect(honeypot, findsOneWidget);
+      expect(find.byKey(const Key('contact_honeypot')), findsNothing);
+      final field = tester.widget<TextField>(honeypot);
+      expect(field.controller!.text, isEmpty);
+      expect(field.focusNode!.canRequestFocus, isFalse);
+      field.focusNode!.requestFocus();
+      await tester.pump();
+      expect(field.focusNode!.hasFocus, isFalse);
+
+      await fill(tester);
+      field.controller!.text = 'spam';
+      await pressSubmit(tester);
+      await tester.pumpAndSettle();
+      // The server decides to drop it silently.
+      expect(Uri.splitQueryString(requests.single.body)['website'], 'spam');
+    });
+
+    testWidgets('an empty endpoint uses the mailto path', (tester) async {
+      await open(tester);
+      expect(
+        find.textContaining('your own mail program opens'),
+        findsOneWidget,
+      );
+      await fill(tester);
+      await pressSubmit(tester);
+      await tester.pumpAndSettle();
+      expect(requests, isEmpty);
+      expect(launched, hasLength(1));
+      expect(launched.single.scheme, 'mailto');
+      expect(launched.single.path, contactAddress);
+      expect(
+        launched.single.queryParameters['subject'],
+        'Funding Support: Seeds & plants',
+      );
+    });
+
+    testWidgets('posts form-encoded fields and shows sending and success', (
+      tester,
+    ) async {
+      final pending = Completer<http.Response>();
+      await open(tester, target: endpoint, client: mock((_) => pending.future));
+      expect(find.textContaining('your own mail program opens'), findsNothing);
+      expect(find.textContaining('send your message directly'), findsOneWidget);
+      await fill(tester);
+      await pressSubmit(tester);
+
+      final sending = find.widgetWithText(FilledButton, 'Sending');
+      expect(sending, findsOneWidget);
+      expect(tester.widget<FilledButton>(sending).onPressed, isNull);
+      expect(requests, hasLength(1));
+
+      final request = requests.single;
+      expect(request.method, 'POST');
+      expect(request.url.toString(), endpoint);
+      expect(request.headers, {
+        'content-type': 'application/x-www-form-urlencoded',
+      });
+      expect(Uri.splitQueryString(request.body), {
+        'purpose': 'Funding Support',
+        'name': 'Ada Lovelace',
+        'firstName': 'Ada',
+        'lastName': 'Lovelace',
+        'email': 'ada@example.com',
+        'organization': 'Analytical Engines',
+        'phone': '555 0100',
+        'subject': 'Seeds & plants',
+        'message': 'Hello + café = good.\nSecond line.',
+        'website': '',
+      });
+
+      pending.complete(http.Response('{"ok":true}', 200));
+      await tester.pumpAndSettle();
+      expect(find.text('Thanks, your message was sent'), findsOneWidget);
+      expect(launched, isEmpty);
+      expect(messageText(tester), isEmpty);
+    });
+
+    final failures = <String, Future<http.Response> Function(http.Request)>{
+      'server error': (_) async => http.Response(
+        '{"ok":false,"error":"Failed","code":"send_failed"}',
+        200,
+      ),
+      'rate limit': (_) async => http.Response(
+        '{"ok":false,"error":"Too many","code":"rate_limited"}',
+        200,
+      ),
+      'http error': (_) async => http.Response('error', 500),
+      'forbidden': (_) async =>
+          http.Response('<html>Sign in</html>', 403),
+      'unauthorized': (_) async => http.Response('{"ok":true}', 401),
+      'redirect': (_) async => http.Response('', 302),
+      'empty response': (_) async => http.Response('', 200),
+      'unexpected response': (_) async => http.Response('<html></html>', 200),
+      'network error': (_) async => throw const SocketException('offline'),
+    };
+
+    failures.forEach((name, handler) {
+      testWidgets('failure keeps the message and offers mailto: $name', (
+        tester,
+      ) async {
+        await open(tester, target: endpoint, client: mock(handler));
+        await fill(tester);
+        await pressSubmit(tester);
+        await tester.pumpAndSettle();
+        expect(find.text('Thanks, your message was sent'), findsNothing);
+        expect(launched, isEmpty);
+        expect(messageText(tester), contains('Hello + café'));
+        final fallback = find.byKey(const Key('contact_mailto_fallback'));
+        expect(fallback, findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(fallback);
+        await tester.tap(fallback);
+        await tester.pumpAndSettle();
+        expect(launched.single.scheme, 'mailto');
+      });
+    });
+
+    double contrast(Color a, Color b) {
+      final x = a.computeLuminance();
+      final y = b.computeLuminance();
+      return (x > y ? x + 0.05 : y + 0.05) /
+          (x > y ? y + 0.05 : x + 0.05);
+    }
+
+    for (final palette in [Palette.light, Palette.dark]) {
+      final themeName = palette.isDark ? 'dark' : 'light';
+
+      Future<void> openThemed(WidgetTester tester, http.Client client) async {
+        tester.view.physicalSize = const Size(360, 1600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(MaterialApp(
+          theme: buildTheme(palette),
+          home: ContactPage(
+            endpoint: endpoint,
+            client: client,
+            launcher: (uri) async {
+              launched.add(uri);
+              return true;
+            },
+          ),
+        ));
+        await tester.pumpAndSettle();
+      }
+
+      FilledButton submitButton(WidgetTester tester) => tester
+          .widget<FilledButton>(find.byKey(const Key('contact_submit')));
+
+      Color overlay(WidgetTester tester) {
+        final box = tester.widget<DecoratedBox>(find
+            .descendant(
+              of: find.byKey(const Key('contact_submit_background')),
+              matching: find.byType(DecoratedBox),
+            )
+            .first);
+        return (box.decoration as BoxDecoration).color!;
+      }
+
+      testWidgets('submit button shows sending, success, and resets on edit in $themeName theme',
+          (tester) async {
+        var pending = Completer<http.Response>();
+        await openThemed(tester, mock((_) => pending.future));
+
+        expect(find.widgetWithText(FilledButton, 'Submit'), findsOneWidget);
+        expect(submitButton(tester).onPressed, isNotNull);
+        expect(overlay(tester).a, 0);
+        expect(
+            tester
+                .widget<Crystal>(
+                    find.byKey(const Key('contact_submit_crystal')))
+                .color,
+            palette.accent);
+
+        await fill(tester);
+        await pressSubmit(tester);
+        expect(find.widgetWithText(FilledButton, 'Sending'), findsOneWidget);
+        expect(submitButton(tester).onPressed, isNull);
+        expect(
+            find.descendant(
+              of: find.byKey(const Key('contact_submit')),
+              matching: find.byType(CircularProgressIndicator),
+            ),
+            findsOneWidget);
+        await tester.tap(find.byKey(const Key('contact_submit')));
+        await tester.pump();
+        expect(requests, hasLength(1));
+
+        pending.complete(http.Response('{"ok":true}', 200));
+        await tester.pumpAndSettle();
+
+        expect(find.widgetWithText(FilledButton, 'Submitted'), findsOneWidget);
+        expect(submitButton(tester).onPressed, isNull);
+        expect(overlay(tester), palette.submitted);
+        expect(tester.widget<Text>(find.text('Submitted')).style!.color,
+            palette.onSubmitted);
+        expect(contrast(palette.submitted, palette.onSubmitted),
+            greaterThanOrEqualTo(4.5));
+        expect(contrast(palette.submitted, palette.page),
+            greaterThanOrEqualTo(3));
+        expect(find.text('Thanks, your message was sent'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('contact_submit')));
+        await tester.pumpAndSettle();
+        expect(requests, hasLength(1));
+
+        await tester.enterText(
+            find.widgetWithText(TextFormField, 'First name'), 'Grace');
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(FilledButton, 'Submit'), findsOneWidget);
+        expect(submitButton(tester).onPressed, isNotNull);
+        expect(overlay(tester).a, 0);
+
+        pending = Completer<http.Response>();
+        await fill(tester);
+        await pressSubmit(tester);
+        pending.complete(http.Response('{"ok":true}', 200));
+        await tester.pumpAndSettle();
+        expect(requests, hasLength(2));
+        expect(find.widgetWithText(FilledButton, 'Submitted'), findsOneWidget);
+
+        await tester.tap(find.byType(DropdownButtonFormField<String>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Science Support').last);
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(FilledButton, 'Submit'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('submit button reverts after failure in $themeName theme',
+          (tester) async {
+        await openThemed(
+          tester,
+          mock((_) async => http.Response(
+              '{"ok":false,"error":"Failed","code":"send_failed"}', 200)),
+        );
+        await fill(tester);
+        await pressSubmit(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.widgetWithText(FilledButton, 'Submit'), findsOneWidget);
+        expect(find.text('Submitted'), findsNothing);
+        expect(find.text('Sending'), findsNothing);
+        expect(submitButton(tester).onPressed, isNotNull);
+        expect(overlay(tester).a, 0);
+        final crystal = tester.widget<Crystal>(
+            find.byKey(const Key('contact_submit_crystal')));
+        expect(crystal.color, palette.accent);
+        expect(crystal.enabled, isTrue);
+        expect(
+            find.text(
+                'Could not confirm that your message was sent. Your text is still here.'),
+            findsOneWidget);
+        expect(find.byKey(const Key('contact_mailto_fallback')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

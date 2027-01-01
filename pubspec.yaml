@@ -37,6 +37,7 @@ dependencies:
   url_launcher: ^6.3.3
   # Browser storage for the mobile/desktop layout choice.
   web: ^1.1.0
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:

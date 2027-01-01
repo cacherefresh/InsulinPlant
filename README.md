@@ -39,6 +39,7 @@ Phone layout: Chrome DevTools → Toggle device toolbar (⌘⇧M) → pick an iP
 - **Source links:** `lib/data/sources.dart`
 - **Page text:** `lib/pages/*.dart`
 - **Pitch slides:** `pitch_deck/*.md` (format in `pitch_deck/README.md`)
+- **Developer documentation:** [docs/dev](docs/dev/README.md)
 - **My placeholders:** search for `RobPlaceholder` and replace each with real text.
 
 ### Build checks and deploy (GitHub Actions)
