@@ -9,7 +9,7 @@ Work flows one way: a feature branch into `development`, `development` into
 `sanctuary`, and `sanctuary` is tagged for release.
 
 ```
-feature/<name>  ──▶  development  ──▶  sanctuary  ──▶  tag v0.1.0
+feature/<name>  ──▶  development  ──▶  sanctuary  ──▶  tag v0.2.1
                                          └─ deploys the live site
 ```
 
@@ -42,11 +42,17 @@ feature/<name>  ──▶  development  ──▶  sanctuary  ──▶  tag v0.
    ```sh
    git checkout sanctuary
    git pull
-   git tag -a v0.1.0 -m "v0.1.0"
-   git push origin v0.1.0
+   git tag -a v0.2.1 -m "v0.2.1"
+   git push origin v0.2.1
    ```
-   Tags are `vMAJOR.MINOR.PATCH`. The first release is `v0.1.0`. Raise the
-   minor for new features, the patch for fixes only.
+   Tags are `vMAJOR.MINOR.PATCH`. Tagged releases started at `v0.2.0`, tagged
+   on `sanctuary` on January 1, 2027. `v0.1.0` refers to the old version of
+   the site before the three.js animations and theme rework; it was never
+   tagged. Raise the minor for new features, the patch for fixes only.
+   After `v0.2.0`, the next fix-only or docs-only release is `v0.2.1`, and
+   the next feature release is
+   `v0.3.0`. The commands above show `v0.2.1` as an example; replace it with
+   the version for the release being tagged.
 3. **Back-merge `sanctuary` into `development` straight afterwards:**
    ```sh
    git checkout development
