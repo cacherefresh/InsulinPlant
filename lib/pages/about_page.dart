@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/common.dart';
+import 'pitch_page.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
@@ -8,7 +9,19 @@ class AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('About me')),
+      appBar: AppBar(
+        title: const Text('About me'),
+        actions: [
+          // The deck lives here, with the rest of who Rob is.
+          IconButton(
+            tooltip: 'Pitch deck',
+            icon: const Icon(Icons.slideshow_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const PitchDeckPage()),
+            ),
+          ),
+        ],
+      ),
       body: const PageBody(children: [
         Lead(
           headline: 'Rob Coffman',
@@ -66,7 +79,8 @@ class AboutPage extends StatelessWidget {
               'estimate.',
         ),
         RobPlaceholder('Your GitHub profile link and any other links you want '
-            'public. No email or phone is shown here on purpose.'),
+            'public. No phone number is shown anywhere on purpose. The only '
+            'address on the site is the project alias behind Contact.'),
       ]),
     );
   }

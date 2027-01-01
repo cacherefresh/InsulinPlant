@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insulin_plant/data/capacity.dart';
+import 'package:insulin_plant/data/contact.dart';
+import 'package:insulin_plant/data/publications.dart';
 import 'package:insulin_plant/data/slides.dart';
+import 'package:insulin_plant/data/how_it_works.dart';
+import 'package:insulin_plant/widgets/how_it_works_panel.dart';
 import 'package:insulin_plant/main.dart';
 
 void main() {
@@ -20,7 +24,34 @@ void main() {
       expect(s.title, isNotEmpty);
       expect(s.headline, isNotNull, reason: s.title);
     }
-    expect(slides.last.robPlaceholder, isNotNull);
+    // Slide 10 carries Rob's own words, written by him, as a folded box.
+    final ask = slides.last;
+    expect(ask.robWords, 'Why me, why now. My words only.');
+    expect(ask.robWordsParagraphs, isNotEmpty);
+    expect(ask.robWordsBullets, hasLength(9));
+    expect(ask.robPlaceholder, isNull, reason: 'no longer waiting on Rob');
+    // Two asks, one per audience, each in its own labelled group.
+    expect(ask.groups.map((g) => g.title),
+        ['If you are Cost Plus', 'If you are anyone else']);
+    expect(ask.groups[0].bullets, hasLength(3));
+    expect(ask.groups[1].bullets, hasLength(3));
+    expect(ask.groups[1].paragraphs.single, contains('virtual'));
+    // The Cost Plus seed figure stays on the Cost Plus ask only.
+    expect(ask.groups[0].bullets.join(), contains(r'$3–8M'));
+    expect(ask.groups[1].bullets.join(), isNot(contains(r'$')));
+    // Forward-looking claims about simulation are tagged.
+    expect(ask.tags, contains('Estimate'));
+    // His words stay in their own box, and out of both asks.
+    expect(ask.bullets, isEmpty);
+    expect(ask.notes.first, 'End on the ask. Then stop talking.');
+    expect(ask.robWordsBullets.first.text,
+        contains('Type 1 since I was 8 years old'));
+    // The Lead Engineer bullet carries one sub-bullet per company.
+    final lead = ask.robWordsBullets.last;
+    expect(lead.text, contains('Lead Engineer'));
+    expect(lead.children, hasLength(2));
+    expect(lead.children[0], contains('Euler Hermes'));
+    expect(lead.children[1], contains('Dedrone'));
   });
 
   testWidgets('every tab and About render at phone width without overflow',
@@ -30,12 +61,19 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(const InsulinPlantApp());
-    // The Pitch tab loads its slides from assets; give that real time to finish
-    // so its spinner doesn't keep pumpAndSettle from settling.
+    // Slides load from assets; give that real time to finish so a spinner
+    // doesn't keep pumpAndSettle from settling.
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await tester.pump();
 
-    for (final label in ['Home', 'Pitch', 'Patent', 'Farm', 'Sites', 'Emerging']) {
+    for (final label in [
+      'Home',
+      'Patent',
+      'Farm',
+      'Sites',
+      'Emerging',
+      'Scientific Publications',
+    ]) {
       await tester.tap(find.text(label).last);
       await tester.pumpAndSettle();
       // Scroll to the bottom so every card gets laid out.
@@ -43,24 +81,404 @@ void main() {
       await tester.fling(list, const Offset(0, -20000), 5000);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: label);
-      if (label == 'Pitch') {
-        for (var i = 2; i <= 10; i++) {
-          await tester.tap(find.byTooltip('Next slide'));
-          await tester.pumpAndSettle();
-          expect(find.text('SLIDE $i OF 10'), findsOneWidget);
-          await tester.fling(
-              find.byType(Scrollable).hitTestable().first, const Offset(0, -20000), 5000);
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull, reason: 'slide $i');
-        }
-      }
     }
+
+    // The deck is reached from About me, not the tab row and not the shell.
+    expect(find.byTooltip('Pitch deck'), findsNothing);
+    expect(
+        find.descendant(
+            of: find.byType(NavigationBar), matching: find.text('Pitch')),
+        findsNothing);
 
     await tester.tap(find.byTooltip('About me'));
     await tester.pumpAndSettle();
     expect(find.text('Rob Coffman'), findsOneWidget);
+    expect(find.byTooltip('Pitch deck'), findsOneWidget);
     await tester.fling(find.byType(Scrollable).last, const Offset(0, -20000), 5000);
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  test('publication markdown assets load with title and honesty box', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    expect(publications, hasLength(3));
+    for (final p in publications) {
+      final md = await p.load();
+      expect(md, startsWith('# '), reason: p.asset);
+      expect(md, contains('No FDA-approved plant-made insulin exists'), reason: p.asset);
+      expect(md, isNot(contains('\u2014')), reason: '${p.asset} has an em-dash');
+    }
+    expect(publications.last.footerLabel, 'Protocol');
+  });
+
+  Future<void> settleWith(WidgetTester tester) async {
+    // Fixed pumps instead of pumpAndSettle: the pitch tab keeps a loading
+    // indicator alive until its assets arrive, which can stop settling.
+    for (var k = 0; k < 6; k++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+  }
+
+  for (final size in [const Size(360, 800), const Size(1280, 900)]) {
+    testWidgets('the Publications tab opens the publications page at '
+        '${size.width.toInt()}px', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(const InsulinPlantApp());
+      await settleWith(tester);
+
+      // Publications is the last destination in the one tab bar, not a second
+      // row of its own.
+      final bar = find.byType(NavigationBar);
+      expect(bar, findsOneWidget);
+      expect(find.descendant(of: bar, matching: find.text('Scientific Publications')),
+          findsOneWidget);
+      expect(find.descendant(of: bar, matching: find.text('All')), findsNothing);
+
+      await tester.tap(find.descendant(of: bar, matching: find.text('Scientific Publications')));
+      await settleWith(tester);
+      expect(find.text('Technical reviews and protocol outline'), findsOneWidget);
+      // Embedded as a tab: the shell's app bar, not a second one.
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('every publication opens in the app from the Publications tab',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const InsulinPlantApp());
+    await settleWith(tester);
+
+    for (final p in publications) {
+      await tester.tap(find.descendant(
+          of: find.byType(NavigationBar), matching: find.text('Scientific Publications')));
+      await settleWith(tester);
+      final read = find.descendant(
+        of: find.ancestor(
+            of: find.text(p.shortTitle), matching: find.byType(Card)),
+        matching: find.text('Read in app'),
+      );
+      await tester.scrollUntilVisible(read, 150,
+          scrollable: find.byType(Scrollable).hitTestable().first);
+      await settleWith(tester);
+      await tester.tap(read);
+      await settleWith(tester);
+      expect(find.byTooltip('Open standalone page'), findsOneWidget, reason: p.asset);
+      expect(find.textContaining('No FDA-approved plant-made insulin exists'),
+          findsWidgets,
+          reason: p.asset);
+      await tester.fling(find.byType(Scrollable).hitTestable().first,
+          const Offset(0, -40000), 8000);
+      await settleWith(tester);
+      expect(tester.takeException(), isNull, reason: p.asset);
+      await tester.pageBack();
+      await settleWith(tester);
+    }
+  });
+
+  testWidgets("Rob's Personal Words opens on slide 10 at phone width",
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const InsulinPlantApp());
+    await settleWith(tester);
+    await tester.tap(find.byTooltip('About me'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Pitch deck'));
+    // The deck keeps a spinner alive until its slide assets arrive, which
+    // pumpAndSettle would wait on forever.
+    await settleWith(tester);
+    expect(find.text('SLIDE 1 OF 10'), findsOneWidget);
+    // Nothing to go back to on the first slide.
+    expect(find.text('Previous'), findsNothing);
+    expect(find.text('Next'), findsOneWidget);
+    for (var i = 2; i <= 10; i++) {
+      await tester.tap(find.byTooltip('Next slide'));
+      await tester.pumpAndSettle();
+      expect(find.text('SLIDE $i OF 10'), findsOneWidget);
+      // Scroll the slide out to the end so every card is laid out.
+      for (var k = 0; k < 4; k++) {
+        await tester.dragFrom(const Offset(180, 500), const Offset(0, -260));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull, reason: 'slide $i');
+      await tester.dragFrom(const Offset(180, 300), const Offset(0, 4000));
+      await tester.pumpAndSettle();
+    }
+
+    // At the end: Previous is there, and Next becomes a greyed-out "End".
+    expect(find.text('Previous'), findsOneWidget);
+    expect(find.text('Next'), findsNothing);
+    expect(find.text('End'), findsOneWidget);
+    expect(find.byTooltip('End of the deck'), findsOneWidget);
+
+    // A vertical drag inside the slide goes to its list, not to the
+    // horizontal PageView that carries the slides.
+    Future<void> dragUp() async {
+      await tester.dragFrom(const Offset(180, 500), const Offset(0, -220));
+      await tester.pumpAndSettle();
+    }
+
+    // Folded by default, so the ask stays the point of the slide.
+    final title = find.text("Rob's Personal Words");
+    for (var k = 0; k < 8 && title.evaluate().isEmpty; k++) {
+      await dragUp();
+    }
+    expect(title, findsOneWidget);
+    // Bring it fully into view: a tap on a half-scrolled tile does nothing.
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Type 1 since I was 8 years old'), findsNothing);
+    // The red "still to write" box is gone from this slide.
+    expect(find.text('🔴 [ROB — YOUR WORDS]'), findsNothing);
+
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+
+    // His words run past one screen, so scroll through and collect them.
+    // Each bullet has to lay out at phone width without overflowing.
+    const wanted = {
+      'Type 1 since I was 8 years old',
+      'Johns Hopkins',
+      'NIH Strategic Programs Division',
+      'Euler Hermes',
+      'Dedrone',
+      'Why me, why now. My words only.',
+    };
+    final seen = <String>{};
+    for (var k = 0; k < 16; k++) {
+      for (final w in wanted) {
+        if (find.textContaining(w).evaluate().isNotEmpty) seen.add(w);
+      }
+      // No family member appears on the public site, at any scroll position.
+      expect(find.textContaining('sister'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await dragUp();
+    }
+    expect(seen, wanted);
+  });
+
+  test('the contact message puts the purpose in front of the subject', () {
+    const m = ContactMessage(
+      purpose: 'Funding Support',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.com',
+      subject: 'A question about the seed round',
+      message: 'Hello.',
+      organization: 'Analytical Engines',
+      phone: '555 0100',
+    );
+    expect(m.fullSubject, 'Funding Support: A question about the seed round');
+    expect(m.body, contains('Purpose: Funding Support'));
+    expect(m.body, contains('Name: Ada Lovelace'));
+    expect(m.body, contains('Organization: Analytical Engines'));
+    expect(m.body, contains('Phone: 555 0100'));
+    expect(m.body, endsWith('Hello.'));
+
+    // The optional fields leave no empty lines behind.
+    const bare = ContactMessage(
+      purpose: 'Other Questions',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.com',
+      subject: 'Hi',
+      message: 'Hello.',
+    );
+    expect(bare.body, isNot(contains('Organization')));
+    expect(bare.body, isNot(contains('Phone')));
+
+    final uri = contactMailto(m);
+    expect(uri.scheme, 'mailto');
+    expect(uri.path, contactAddress);
+    expect(uri.query, contains(Uri.encodeComponent(m.fullSubject)));
+  });
+
+  testWidgets('the funding bar opens the contact form, with every field',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const InsulinPlantApp());
+    await settleWith(tester);
+
+    expect(find.text('I Need Funding!'), findsOneWidget);
+    expect(find.text('contact'), findsOneWidget);
+    expect(find.text('coffee'), findsOneWidget);
+
+    // It follows the reader to the other tabs.
+    await tester.tap(find.descendant(
+        of: find.byType(NavigationBar), matching: find.text('Farm')));
+    await tester.pumpAndSettle();
+    expect(find.text('I Need Funding!'), findsOneWidget);
+
+    await tester.tap(find.text('contact'));
+    await tester.pumpAndSettle();
+    expect(find.text('Get in touch'), findsOneWidget);
+    for (final label in [
+      'Purpose',
+      'First name',
+      'Last name',
+      'Email',
+      'Organization (optional)',
+      'Phone number (optional)',
+      'Subject',
+      'Message',
+    ]) {
+      expect(find.text(label), findsWidgets, reason: label);
+    }
+    // The other purposes exist only while the menu is open.
+    expect(find.text(contactPurposes.first), findsOneWidget);
+    final purpose = find.byType(DropdownButtonFormField<String>);
+    await tester.ensureVisible(purpose);
+    await tester.pumpAndSettle();
+    await tester.tap(purpose);
+    await tester.pumpAndSettle();
+    for (final p in contactPurposes) {
+      expect(find.text(p), findsWidgets, reason: p);
+    }
+    await tester.tap(find.text('Science Support').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Science Support'), findsOneWidget);
+
+    // Submitting an empty form asks for what is missing and sends nothing.
+    final submit = find.widgetWithText(FilledButton, 'Submit');
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('This one is needed'), findsWidgets);
+    // Still on the form: nothing was handed to a mail program.
+    expect(find.text('Get in touch'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the how-it-works panel sits beside the home page when wide',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const InsulinPlantApp());
+    await settleWith(tester);
+
+    expect(find.byType(HowItWorksPanel), findsOneWidget);
+    expect(find.text('In short:'), findsOneWidget);
+    expect(find.text('What we do'), findsOneWidget);
+    expect(find.text('What a fill-finish partner does'), findsOneWidget);
+    for (final step in [...ourSteps, ...partnerSteps]) {
+      expect(find.text(step.text), findsOneWidget, reason: step.text);
+    }
+    // No company is named on the fill-finish side.
+    expect(find.textContaining('Cost Plus'), findsNothing);
+    // The panel is to the right of the page body.
+    expect(tester.getTopLeft(find.byType(HowItWorksPanel)).dx,
+        greaterThan(1280 / 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the panel slides out from the left at phone width, on Home only',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const InsulinPlantApp());
+    await settleWith(tester);
+
+    // Not beside the page at this width: it waits in the drawer.
+    expect(find.byType(HowItWorksPanel), findsNothing);
+    await tester.tap(find.text('See how it works'));
+    await settleWith(tester);
+    expect(find.byType(HowItWorksPanel), findsOneWidget);
+    expect(find.text('What we do'), findsOneWidget);
+    // Drawers open from the left.
+    expect(tester.getTopLeft(find.byType(Drawer)).dx, 0);
+
+    await tester.tapAt(const Offset(340, 400)); // outside the drawer
+    await settleWith(tester);
+    await tester.tap(find.descendant(
+        of: find.byType(NavigationBar), matching: find.text('Farm')));
+    await settleWith(tester);
+    // Other tabs get no drawer, so no drawer button either.
+    expect(find.byTooltip('Open navigation menu'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the layout toggle overrides the automatic choice', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const InsulinPlantApp());
+    await settleWith(tester);
+
+    expect(find.byTooltip('Layout: automatic (desktop)'), findsOneWidget);
+    expect(find.byType(HowItWorksPanel), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Layout: automatic (desktop)'));
+    await settleWith(tester);
+    // Forced to mobile: the side panel goes away and the drawer appears.
+    expect(find.byTooltip('Layout: mobile'), findsOneWidget);
+    expect(find.byType(HowItWorksPanel), findsNothing);
+    expect(find.text('See how it works'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Layout: mobile'));
+    await settleWith(tester);
+    expect(find.byTooltip('Layout: desktop'), findsOneWidget);
+    expect(find.byType(HowItWorksPanel), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Layout: desktop'));
+    await settleWith(tester);
+    expect(find.byTooltip('Layout: automatic (desktop)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the publications page lists all three documents', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    Future<void> settle() => settleWith(tester);
+
+    await tester.pumpWidget(const InsulinPlantApp());
+    await settle();
+
+    await tester.tap(find.descendant(
+        of: find.byType(NavigationBar), matching: find.text('Scientific Publications')));
+    await settle();
+    expect(find.text('Technical reviews and protocol outline'), findsOneWidget);
+    final list = find.byType(Scrollable).hitTestable().first;
+    for (var k = 0; k < 4; k++) {
+      await tester.drag(list, const Offset(0, -300));
+      await settle();
+      expect(tester.takeException(), isNull);
+    }
+    // Every card is reached by scrolling; count each title once across the scroll.
+    final seen = <String>{};
+    for (final p in publications) {
+      if (find.text(p.shortTitle).evaluate().isNotEmpty) seen.add(p.shortTitle);
+    }
+    for (var k = 0; k < 4; k++) {
+      await tester.drag(list, const Offset(0, 300));
+      await settle();
+      for (final p in publications) {
+        if (find.text(p.shortTitle).evaluate().isNotEmpty) seen.add(p.shortTitle);
+      }
+    }
+    expect(seen, hasLength(3));
+    expect(find.text('Standalone page'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }
