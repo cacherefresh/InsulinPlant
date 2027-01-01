@@ -18,18 +18,25 @@ updates in the app after a rebuild.
 | 7 | `slide_07_land.md` | 2.6 sq mi for every US Type 1 |
 | 8 | `slide_08_facilities.md` | Greenhouses and a pharma plant sold cheap |
 | 9 | `slide_09_money_time.md` | ~$120M lean vs ~$380M full build |
-| 10 | `slide_10_ask.md` | The ask |
+| 10 | `slide_10_ask.md` | Two asks: Cost Plus, and everyone else |
 
 ## Slide format (the app parses this)
 
 ```
 # Slide title
 ## Headline (the one line to remember)
+### Block heading   ← its own card. Slide 10 uses one per audience, so the
+                      two asks never read as one list. Paragraphs and `- `
+                      bullets after it belong to that block.
 Plain paragraph text. **Bold** works.
 - Bullet
 !estimate            ← adds an "Estimate" tag   (!claim = "Company claim")
 > Speaker note       ← shown under "Speaker notes" in the app
-🔴 [ROB — YOUR WORDS] ...   ← shown as a red placeholder box
+🔴 [ROB — YOUR WORDS] ...   ← a red box: text Rob has still to write
+💬 [ROB'S OWN WORDS] ...    ← a folded box of text Rob wrote himself.
+                              Paragraphs and `- ` bullets after it belong
+                              to the box, until a `>` note, a tag,
+                              `Sources:`, or the next heading.
 Sources:
 - [Label](https://url)
 ```
@@ -44,8 +51,9 @@ This deck is written for Cuban and Cost Plus directly.
 
 ## Pre-send checklist
 
-- [ ] Write slide 10's "why me" in your own words
+- [x] Write slide 10's "why me" in your own words (done: "Rob's Personal Words")
 - [ ] Decide the seed amount and terms on slide 10 (it's a range now)
+- [ ] Decide whether the general ask names a figure (it doesn't yet)
 - [ ] Re-check the Cost Plus facility facts (slide 6) against their current site
 - [ ] Decide whether "purify and convert" is really yours (slide 5). A fill-finish
       plant takes finished drug substance, so someone has to own purification

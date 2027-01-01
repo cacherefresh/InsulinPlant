@@ -49,9 +49,37 @@ fails on layout overflow. Don't commit with it red.
   source. If it isn't, leave the title out.
 - **Never guess about a company's internal state.** Turn the guess into a question.
 - **No private details about anyone** (health, family, anything learned in
-  confidence), and no personal contact information.
-- **Personal or emotional text is Rob's to write.** Use `RobPlaceholder` (in the
-  app) or `🔴 [ROB — YOUR WORDS]` (in markdown) and leave it for him.
+  confidence), and no personal contact information. The one exception Rob has
+  approved is the project alias `insulinplant@cacherefresh.com`, which the
+  Contact form writes to. Never publish his personal address or a phone
+  number, and never add another address without asking him.
+- **Personal or emotional text is Rob's to write.** Never write it for him.
+
+  **Every human story of Rob's goes in one of these two boxes.** That covers
+  his life with Type 1, his family, what the disease has cost him, why he is
+  the one to do this, and anything else personal or emotional. Plain prose on
+  a page is for facts and sources; a box is for him. A box always says the
+  words are his and never an agent's.
+
+  | Box | Means | Marker |
+  |---|---|---|
+  | **Red** | Still waiting on Rob | `RobPlaceholder` in the app, `🔴 [ROB — YOUR WORDS]` in markdown |
+  | **Orange** | Rob has written it | `💬 [ROB'S OWN WORDS]` in markdown, on a pitch slide |
+
+  The order is always the same:
+
+  1. **Put a red box there first,** with a short prompt saying what it is for.
+     Do this as soon as a page needs his story, even if he has not written it
+     yet. Never leave the spot blank and never fill it in yourself.
+  2. **Turn it orange when he hands you the words,** and only then. Use the
+     words he gave you. Fixing his spelling, typos and obvious slips is fine;
+     changing his meaning, trimming his emphasis or smoothing his voice is not.
+  3. **Ask before publishing a detail about anyone but Rob.** His family and
+     anyone else in a story are private people: no names, and no detail he has
+     not explicitly agreed to make public.
+
+  Rob can ask how many red boxes are left. Count `RobPlaceholder` in `lib/`
+  and `🔴` in `pitch_deck/`.
 - **Plant-made insulin is the mission.** Never write anything that downplays it.
 - **Division of labor:** Rob's side grows the plant and extracts the insulin. Cost
   Plus Drugs does fill-finish and distribution. Don't describe Rob as doing

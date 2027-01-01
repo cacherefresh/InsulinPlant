@@ -277,7 +277,63 @@ class Timeline extends StatelessWidget {
   }
 }
 
-/// A clearly visible slot for text only Rob writes. Never filled by an agent.
+/// An icon with its word underneath. Greyed out when it does nothing.
+/// The gold the funding bar is drawn in, so the ask stands apart from the
+/// green the rest of the site uses. Dark enough to read on a light bar.
+const fundingGold = Color(0xFFB8860B);
+
+class IconTextButton extends StatelessWidget {
+  const IconTextButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.onPressed,
+    this.colour,
+  });
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  /// Drawn in this instead of the theme's primary. Disabled still goes grey.
+  final Color? colour;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final colour =
+        onPressed == null ? c.outline : (this.colour ?? c.primary);
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: colour, size: 22),
+              Text(label,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelSmall
+                      ?.copyWith(color: colour, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A red slot for text only Rob writes, still waiting on him. Never filled by
+/// an agent.
+///
+/// Its counterpart is the orange "Rob's Personal Words" box on a pitch slide,
+/// which holds words he has already written. Red means still to write, orange
+/// means written.
 class RobPlaceholder extends StatelessWidget {
   const RobPlaceholder(this.prompt, {super.key});
   final String prompt;

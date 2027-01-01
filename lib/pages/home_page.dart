@@ -2,13 +2,36 @@ import 'package:flutter/material.dart';
 
 import '../data/sources.dart';
 import '../widgets/common.dart';
+import '../widgets/how_it_works_panel.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.wide = false});
+
+  /// In the wide layout the "In short" panel sits beside the page. In the
+  /// narrow one it slides out from the left, opened by a button at the top.
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
-    return const PageBody(children: [
+    if (wide) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Expanded(child: PageBody(children: _cards)),
+          SizedBox(
+            width: 340,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(0, 16, 16, 32),
+              child: const HowItWorksPanel(),
+            ),
+          ),
+        ],
+      );
+    }
+    return const PageBody(children: [_OpenPanelCard(), ..._cards]);
+  }
+
+  static const _cards = [
       Lead(
         headline: 'Insulin grown in safflower seeds. Tested in people in 2009. '
             'The core patent has expired.',
@@ -109,6 +132,25 @@ class HomePage extends StatelessWidget {
             'our side is purification.',
         badges: [Tag.estimate()],
       ),
-    ]);
+  ];
+}
+
+/// Narrow layout only: opens the "In short" panel, which slides in from the
+/// left.
+class _OpenPanelCard extends StatelessWidget {
+  const _OpenPanelCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return OutlinedButton.icon(
+      icon: const Icon(Icons.menu_book_outlined, size: 18),
+      label: const Text('See how it works'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: c.primary,
+        minimumSize: const Size.fromHeight(44),
+      ),
+      onPressed: () => Scaffold.of(context).openDrawer(),
+    );
   }
 }
