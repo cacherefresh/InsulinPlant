@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/common.dart';
+import '../widgets/safflower_backdrop.dart';
 import 'pitch_page.dart';
 
 class AboutPage extends StatelessWidget {
@@ -22,7 +23,8 @@ class AboutPage extends StatelessWidget {
           ),
         ],
       ),
-      body: const PageBody(children: [
+      body: const SafflowerBackdrop(
+          child: PageBody(children: [
         Lead(
           headline: 'Rob Coffman',
           body: 'Fractional CTO, consultant, and senior software engineer. Type 1 '
@@ -81,7 +83,7 @@ class AboutPage extends StatelessWidget {
         RobPlaceholder('Your GitHub profile link and any other links you want '
             'public. No phone number is shown anywhere on purpose. The only '
             'address on the site is the project alias behind Contact.'),
-      ]),
+      ])),
     );
   }
 }

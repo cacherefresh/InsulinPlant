@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/contact.dart';
 import '../widgets/common.dart';
+import '../widgets/safflower_backdrop.dart';
 
 /// The contact form. Submitting opens the reader's own mail program with
 /// everything filled in, because the site is static and has nothing to post
@@ -74,7 +75,8 @@ class _ContactPageState extends State<ContactPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Contact')),
-      body: Form(
+      body: SafflowerBackdrop(
+          child: Form(
         key: _formKey,
         child: PageBody(children: [
           const Lead(
@@ -164,7 +166,7 @@ class _ContactPageState extends State<ContactPage> {
             onPressed: _submit,
           ),
         ]),
-      ),
+      )),
     );
   }
 }

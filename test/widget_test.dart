@@ -6,9 +6,13 @@ import 'package:insulin_plant/data/publications.dart';
 import 'package:insulin_plant/data/slides.dart';
 import 'package:insulin_plant/data/how_it_works.dart';
 import 'package:insulin_plant/widgets/how_it_works_panel.dart';
+import 'package:insulin_plant/widgets/safflower_backdrop.dart';
 import 'package:insulin_plant/main.dart';
 
 void main() {
+  // The falling petals never stop, which would keep pumpAndSettle waiting.
+  setUp(() => SafflowerBackdrop.petalsFall = false);
+
   test('capacity math matches the notes', () {
     expect(Capacity.acres(2070000), closeTo(1656, 1));
     expect(Capacity.acres(9500000), closeTo(7600, 1));

@@ -14,6 +14,7 @@ import 'pages/pitch_page.dart';
 import 'pages/publications_page.dart';
 import 'pages/sites_page.dart';
 import 'theme.dart';
+import 'widgets/safflower_backdrop.dart';
 import 'widgets/common.dart';
 import 'widgets/how_it_works_panel.dart';
 
@@ -172,6 +173,7 @@ class _AppShellState extends State<AppShell> {
                     MaterialPageRoute<void>(builder: (_) => const ContactPage()),
                   ),
                 ),
+                const SizedBox(width: 8),
                 IconTextButton(
                   icon: Icons.local_cafe_outlined,
                   label: 'coffee',
@@ -199,12 +201,14 @@ class _AppShellState extends State<AppShell> {
               ),
             )
           : null,
-      body: IndexedStack(
-        index: _index,
-        children: [
-          for (final t in _tabs)
-            t.page is HomePage ? HomePage(wide: wide) : t.page,
-        ],
+      body: SafflowerBackdrop(
+        child: IndexedStack(
+          index: _index,
+          children: [
+            for (final t in _tabs)
+              t.page is HomePage ? HomePage(wide: wide) : t.page,
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBarTheme(
         // Start from the site theme: a bare NavigationBarThemeData here would

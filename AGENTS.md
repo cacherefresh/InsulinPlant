@@ -92,5 +92,8 @@ fails on layout overflow. Don't commit with it red.
 | Acreage math and phases | `lib/data/capacity.dart` |
 | Source links | `lib/data/sources.dart` |
 | Page text | `lib/pages/*.dart` |
+| Colours, fonts, button and card styles | `lib/theme.dart`. Pages take colours from here, never their own |
+| The glass look on buttons | `lib/widgets/crystal.dart` |
+| The safflower and falling petals behind every page | `lib/widgets/safflower_backdrop.dart` |
 | Pitch slides (the app reads these) | `pitch_deck/slide_NN_*.md`, format in `pitch_deck/README.md` |
 | Private drafts (git-ignored, never commit) | `DRAFT_EMAIL_NEXT_STEPS/` |

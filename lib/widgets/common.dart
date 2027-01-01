@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/sources.dart';
 import '../theme.dart';
+import 'crystal.dart';
 
 /// Scrollable page body, centered and capped at a readable width.
 class PageBody extends StatelessWidget {
@@ -338,22 +339,65 @@ class IconTextButton extends StatelessWidget {
         onPressed == null ? c.outline : (this.colour ?? c.primary);
     return Tooltip(
       message: tooltip,
-      child: InkWell(
+      child: _Pressable(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: colour, size: 22),
-              Text(label,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelSmall
-                      ?.copyWith(color: colour, fontWeight: FontWeight.w600)),
-            ],
+        builder: (hot, down) => Crystal(
+          color: colour,
+          radius: 12,
+          enabled: onPressed != null,
+          hot: hot,
+          down: down,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: colour, size: 20),
+                Text(label,
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelSmall
+                        ?.copyWith(color: colour, fontWeight: FontWeight.w600)),
+              ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tracks hover and press for a tappable thing that draws itself.
+class _Pressable extends StatefulWidget {
+  const _Pressable({required this.onTap, required this.builder});
+  final VoidCallback? onTap;
+  final Widget Function(bool hot, bool down) builder;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<_Pressable> {
+  bool _hot = false;
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final live = widget.onTap != null;
+    return Semantics(
+      button: true,
+      enabled: live,
+      child: MouseRegion(
+        cursor: live ? SystemMouseCursors.click : MouseCursor.defer,
+        onEnter: (_) => setState(() => _hot = live),
+        onExit: (_) => setState(() => _hot = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          onTapDown: live ? (_) => setState(() => _down = true) : null,
+          onTapUp: live ? (_) => setState(() => _down = false) : null,
+          onTapCancel: live ? () => setState(() => _down = false) : null,
+          child: widget.builder(_hot, _down),
         ),
       ),
     );

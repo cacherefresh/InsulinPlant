@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'widgets/crystal.dart';
+
 /// The site's look: a near-black page, panels one step lighter with hairline
 /// borders, one bright green for anything that can be pressed, and gold kept
 /// for the funding ask.
@@ -137,12 +139,18 @@ ThemeData buildTheme() {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      titleTextStyle: text.titleLarge?.copyWith(color: Tone.text),
+      // The sizes in a ThemeData's text theme are filled in later, per
+      // page, so a style taken from it here needs its size spelled out.
+      titleTextStyle: text.titleLarge?.copyWith(
+        color: Tone.text,
+        fontSize: 20,
+      ),
       shape: const Border(bottom: BorderSide(color: Tone.line)),
     ),
     cardTheme: CardThemeData(
       elevation: 0,
-      color: Tone.panel,
+      // Not quite opaque, so the backdrop shows through as a ghost.
+      color: Tone.tint(Tone.panel, 0.86),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
@@ -150,56 +158,41 @@ ThemeData buildTheme() {
       ),
       margin: EdgeInsets.zero,
     ),
-    // The solid green button: the one thing on a page to press.
+    // The loud button: solid green crystal. The one thing on a page to press.
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.disabled) ? Tone.raised : Tone.accent,
-        ),
+        backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) =>
               s.contains(WidgetState.disabled) ? Tone.textFaint : Tone.onAccent,
         ),
-        overlayColor: WidgetStatePropertyAll(Tone.tint(Colors.white, 0.18)),
-        shadowColor: WidgetStatePropertyAll(Tone.tint(Tone.accent, 0.55)),
-        elevation: WidgetStateProperty.resolveWith(
-          (s) =>
-              s.contains(WidgetState.hovered) || s.contains(WidgetState.focused)
-              ? 10
-              : 0,
-        ),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        shadowColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(0),
         shape: WidgetStatePropertyAll(rounded),
         textStyle: const WidgetStatePropertyAll(label),
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         ),
+        backgroundBuilder: (context, states, child) =>
+            _crystal(states, child, solid: true),
       ),
     ),
-    // The quiet button: a green-tinted panel with a green hairline.
+    // The quiet button: clear glass with a green rim.
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => Tone.tint(
-            Tone.accent,
-            s.contains(WidgetState.hovered) ? 0.14 : 0.08,
-          ),
-        ),
+        backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
         foregroundColor: const WidgetStatePropertyAll(Tone.text),
         iconColor: const WidgetStatePropertyAll(Tone.accent),
-        overlayColor: WidgetStatePropertyAll(Tone.tint(Tone.accent, 0.10)),
-        side: WidgetStateProperty.resolveWith(
-          (s) => BorderSide(
-            color: Tone.tint(
-              Tone.accent,
-              s.contains(WidgetState.hovered) ? 0.55 : 0.28,
-            ),
-          ),
-        ),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        side: const WidgetStatePropertyAll(BorderSide.none),
         shape: WidgetStatePropertyAll(rounded),
         textStyle: const WidgetStatePropertyAll(label),
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         ),
+        backgroundBuilder: (context, states, child) =>
+            _crystal(states, child, solid: false),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -217,7 +210,7 @@ ThemeData buildTheme() {
       backgroundColor: Tone.tint(Tone.accent, 0.07),
       side: BorderSide(color: Tone.tint(Tone.accent, 0.24)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      labelStyle: text.labelSmall?.copyWith(color: Tone.text),
+      labelStyle: text.labelSmall?.copyWith(color: Tone.text, fontSize: 11),
       iconTheme: const IconThemeData(color: Tone.accent, size: 16),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -296,4 +289,15 @@ BoxDecoration glowBox({Color color = Tone.accent, double radius = 18}) =>
           spreadRadius: -4,
         ),
       ],
+    );
+
+Widget _crystal(Set<WidgetState> states, Widget? child, {required bool solid}) =>
+    Crystal(
+      color: Tone.accent,
+      solid: solid,
+      enabled: !states.contains(WidgetState.disabled),
+      hot: states.contains(WidgetState.hovered) ||
+          states.contains(WidgetState.focused),
+      down: states.contains(WidgetState.pressed),
+      child: child,
     );

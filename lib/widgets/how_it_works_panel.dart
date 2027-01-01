@@ -89,7 +89,9 @@ class _StepBox extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.07),
+        // Mostly opaque, so the steps stay readable over the backdrop.
+        color: Color.alphaBlend(
+            color.withValues(alpha: 0.07), Tone.tint(Tone.panel, 0.90)),
         border: Border.all(color: color, width: 1.5),
         borderRadius: BorderRadius.circular(16),
         boxShadow: glow
