@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../data/slides.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/safflower_backdrop.dart';
+
 
 /// The deck as a page of its own, reached from the icon in the top bar rather
 /// than from the tab row.
@@ -11,7 +14,7 @@ class PitchDeckPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Pitch deck')),
-        body: const PitchPage(),
+        body: const SafflowerBackdrop(child: PitchPage()),
       );
 }
 
@@ -80,7 +83,8 @@ class _SlideView extends StatelessWidget {
     final c = Theme.of(context).colorScheme;
     return PageBody(children: [
       Text('SLIDE $number OF $total',
-          style: t.labelMedium?.copyWith(color: c.primary, letterSpacing: 1.2)),
+          style: t.labelMedium?.copyWith(
+              color: c.primary, fontFamily: Tone.mono, letterSpacing: 1.2)),
       Text(slide.title, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
       if (slide.headline != null)
         Card(

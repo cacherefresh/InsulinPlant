@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/sources.dart';
+import '../theme.dart';
+import 'crystal.dart';
 
 /// Scrollable page body, centered and capped at a readable width.
 class PageBody extends StatelessWidget {
@@ -34,13 +36,29 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Text(text,
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(color: Theme.of(context).colorScheme.primary)),
+      padding: const EdgeInsets.only(top: 16, bottom: 2),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 16,
+            decoration: BoxDecoration(
+              color: c.primary,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(color: c.primary, letterSpacing: 0.2)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -57,7 +75,7 @@ class Lead extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(headline, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
+        Text(headline, style: t.headlineSmall),
         if (body != null) ...[
           const SizedBox(height: 8),
           Text(body!, style: t.bodyLarge),
@@ -104,8 +122,14 @@ class Tag extends StatelessWidget {
     final fg = warning ? c.onTertiaryContainer : c.onSecondaryContainer;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
-      child: Text(text, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: fg.withValues(alpha: 0.30)),
+      ),
+      child: Text(text,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: fg, fontFamily: Tone.mono, letterSpacing: 0.2)),
     );
   }
 }
@@ -139,8 +163,14 @@ class InfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
-    return Card(
+    final card = Card(
       color: highlight ? c.primaryContainer : null,
+      shape: highlight
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(color: c.primary.withValues(alpha: 0.45)),
+            )
+          : null,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -193,6 +223,7 @@ class InfoCard extends StatelessWidget {
         ),
       ),
     );
+    return highlight ? DecoratedBox(decoration: glowBox(color: c.primary), child: card) : card;
   }
 }
 
@@ -249,7 +280,9 @@ class Timeline extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(date,
                         style: t.labelMedium?.copyWith(
-                            color: c.primary, fontWeight: FontWeight.w600)),
+                            color: c.primary,
+                            fontFamily: Tone.mono,
+                            fontWeight: FontWeight.w600)),
                   ),
                 ),
                 Container(width: 2, color: c.outlineVariant),
@@ -278,10 +311,6 @@ class Timeline extends StatelessWidget {
 }
 
 /// An icon with its word underneath. Greyed out when it does nothing.
-/// The gold the funding bar is drawn in, so the ask stands apart from the
-/// green the rest of the site uses. Dark enough to read on a light bar.
-const fundingGold = Color(0xFFB8860B);
-
 class IconTextButton extends StatelessWidget {
   const IconTextButton({
     super.key,
@@ -306,22 +335,65 @@ class IconTextButton extends StatelessWidget {
         onPressed == null ? c.outline : (this.colour ?? c.primary);
     return Tooltip(
       message: tooltip,
-      child: InkWell(
+      child: _Pressable(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: colour, size: 22),
-              Text(label,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelSmall
-                      ?.copyWith(color: colour, fontWeight: FontWeight.w600)),
-            ],
+        builder: (hot, down) => Crystal(
+          color: colour,
+          radius: 12,
+          enabled: onPressed != null,
+          hot: hot,
+          down: down,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: colour, size: 20),
+                Text(label,
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelSmall
+                        ?.copyWith(color: colour, fontWeight: FontWeight.w600)),
+              ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tracks hover and press for a tappable thing that draws itself.
+class _Pressable extends StatefulWidget {
+  const _Pressable({required this.onTap, required this.builder});
+  final VoidCallback? onTap;
+  final Widget Function(bool hot, bool down) builder;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<_Pressable> {
+  bool _hot = false;
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final live = widget.onTap != null;
+    return Semantics(
+      button: true,
+      enabled: live,
+      child: MouseRegion(
+        cursor: live ? SystemMouseCursors.click : MouseCursor.defer,
+        onEnter: (_) => setState(() => _hot = live),
+        onExit: (_) => setState(() => _hot = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          onTapDown: live ? (_) => setState(() => _down = true) : null,
+          onTapUp: live ? (_) => setState(() => _down = false) : null,
+          onTapCancel: live ? () => setState(() => _down = false) : null,
+          child: widget.builder(_hot, _down),
         ),
       ),
     );

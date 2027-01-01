@@ -4,11 +4,16 @@ import 'package:insulin_plant/data/capacity.dart';
 import 'package:insulin_plant/data/contact.dart';
 import 'package:insulin_plant/data/publications.dart';
 import 'package:insulin_plant/data/slides.dart';
+import 'package:insulin_plant/data/theme_mode.dart';
 import 'package:insulin_plant/data/how_it_works.dart';
 import 'package:insulin_plant/widgets/how_it_works_panel.dart';
+import 'package:insulin_plant/widgets/safflower_backdrop.dart';
 import 'package:insulin_plant/main.dart';
 
 void main() {
+  // The falling petals never stop, which would keep pumpAndSettle waiting.
+  setUp(() => SafflowerBackdrop.petalsFall = false);
+
   test('capacity math matches the notes', () {
     expect(Capacity.acres(2070000), closeTo(1656, 1));
     expect(Capacity.acres(9500000), closeTo(7600, 1));
@@ -479,6 +484,37 @@ void main() {
     }
     expect(seen, hasLength(3));
     expect(find.text('Standalone page'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the theme toggle goes automatic, light, dark', (tester) async {
+    addTearDown(() => themeMode.value = ThemeMode.system);
+    await tester.pumpWidget(const InsulinPlantApp());
+    await settleWith(tester);
+
+    Brightness shown() =>
+        Theme.of(tester.element(find.byType(NavigationBar))).brightness;
+
+    // The test device is set to light, so automatic means light, and both
+    // toggles carry the word "auto".
+    expect(find.byTooltip('Theme: automatic (light)'), findsOneWidget);
+    expect(find.text('auto'), findsNWidgets(2));
+    expect(shown(), Brightness.light);
+
+    await tester.tap(find.byTooltip('Theme: automatic (light)'));
+    await settleWith(tester);
+    expect(find.byTooltip('Theme: light'), findsOneWidget);
+    expect(find.text('auto'), findsOneWidget);
+    expect(shown(), Brightness.light);
+
+    await tester.tap(find.byTooltip('Theme: light'));
+    await settleWith(tester);
+    expect(find.byTooltip('Theme: dark'), findsOneWidget);
+    expect(shown(), Brightness.dark);
+
+    await tester.tap(find.byTooltip('Theme: dark'));
+    await settleWith(tester);
+    expect(find.byTooltip('Theme: automatic (light)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
