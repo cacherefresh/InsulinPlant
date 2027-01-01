@@ -12,13 +12,14 @@ const regulatoryHonesty =
 /// Lists the publication-style documents, with in-app readers and links to
 /// the standalone HTML pages.
 class PublicationsPage extends StatelessWidget {
-  const PublicationsPage({super.key});
+  const PublicationsPage({super.key, this.embedded = false});
+
+  /// True when shown as a tab, which supplies its own app bar and scaffold.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Publications')),
-      body: PageBody(children: [
+    final body = PageBody(children: [
         const Lead(
           headline: 'Technical reviews and protocol outline',
           body: 'Publication-style documents on making human insulin in '
@@ -36,7 +37,11 @@ class PublicationsPage extends StatelessWidget {
                 webOnlyWindowName: '_blank'),
           ),
         ),
-      ]),
+    ]);
+    if (embedded) return body;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Publications')),
+      body: body,
     );
   }
 }
