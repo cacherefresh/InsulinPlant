@@ -81,6 +81,16 @@ class Palette {
 
   bool get isDark => brightness == Brightness.dark;
 
+  /// The contact form's Submit button after a successful send. A plain,
+  /// solid orange, drawn over the crystal so it stays orange while disabled.
+  Color get submitted =>
+      isDark ? const Color(0xFFFF9F43) : const Color(0xFFAE4F00);
+
+  /// Dark text on the bright dark-theme orange; white text on the deeper
+  /// light-theme orange. Both pairs exceed 4.5:1 contrast.
+  Color get onSubmitted =>
+      isDark ? const Color(0xFF241200) : const Color(0xFFFFFFFF);
+
   static const dark = Palette(
     brightness: Brightness.dark,
     page: Color(0xFF0A0A12),

@@ -39,6 +39,7 @@ Phone layout: Chrome DevTools → Toggle device toolbar (⌘⇧M) → pick an iP
 - **Source links:** `lib/data/sources.dart`
 - **Page text:** `lib/pages/*.dart`
 - **Pitch slides:** `pitch_deck/*.md` (format in `pitch_deck/README.md`)
+- **Developer documentation:** [docs/dev](docs/dev/README.md)
 - **My placeholders:** search for `RobPlaceholder` and replace each with real text.
 
 ### Build checks and deploy (GitHub Actions)
@@ -65,3 +66,7 @@ One-time setup on github.com/cacherefresh/InsulinPlant:
 To build by hand: `flutter build web --release --base-href /`. The site is served from the
 domain root, so the base href is `/`. If the custom domain is ever removed, it becomes
 `/InsulinPlant/` again.
+
+## Governance
+
+Ownership, voting rights, mission, and public engineering roles are documented in [GOVERNANCE.md](GOVERNANCE.md).
