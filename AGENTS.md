@@ -9,7 +9,7 @@ Work flows one way: a feature branch into `development`, `development` into
 `sanctuary`, and `sanctuary` is tagged for release.
 
 ```
-feature/<name>  ──▶  development  ──▶  sanctuary  ──▶  tag v0.1.0
+feature/<name>  ──▶  development  ──▶  sanctuary  ──▶  tag v0.3.1
                                          └─ deploys the live site
 ```
 
@@ -42,24 +42,28 @@ feature/<name>  ──▶  development  ──▶  sanctuary  ──▶  tag v0.
    ```sh
    git checkout sanctuary
    git pull
-   git tag -a v0.1.0 -m "v0.1.0"
-   git push origin v0.1.0
+   git tag -a v0.3.1 -m "v0.3.1"
+   git push origin v0.3.1
    ```
-   Tags are `vMAJOR.MINOR.PATCH`. The first release is `v0.1.0`. Raise the
-   minor for new features, the patch for fixes only.
-3. **Back-merge `sanctuary` into `development` straight afterwards:**
-   ```sh
-   git checkout development
-   git merge origin/sanctuary
-   git push
-   ```
+   Tags are `vMAJOR.MINOR.PATCH`. Tagged releases started at `v0.2.0` on
+   `sanctuary` on January 1, 2027. `v0.1.0` refers to the old version of
+   the site before the three.js animations and theme rework; it was never
+   tagged.
 
-**Why step 3 matters.** Merging a pull request writes a merge commit on the
-target branch only. That commit never travels back, so without the back-merge
-`sanctuary` reads as one commit ahead of `development` — and another after
-every release — while the files are identical. The back-merge joins the
-histories again and changes no file. If the two branches ever look out of step
-by a commit that changes nothing, this is why.
+   - `v0.2.0` (January 1, 2027): theme and three.js animation release.
+   - `v0.3.0`: contact form release, merged from `development` into
+     `sanctuary` at `2c76960` (PR #18).
+
+   Raise the minor for new features, the patch for fixes only. After
+   `v0.3.0`, the next fix-only or docs-only release is `v0.3.1`, and the next
+   feature release is `v0.4.0`. The commands above show `v0.3.1` as an
+   example; replace it with the version for the release being tagged.
+
+**One-way releases.** Releases flow one way only, from `development` into
+`sanctuary`. Never merge `sanctuary` back into `development`. GitHub writes a
+merge commit on `sanctuary` for each release pull request, so `sanctuary` will
+show as ahead of `development` by those merge commits. That is expected;
+those merge commits change no files.
 
 ## What GitHub Actions does
 
