@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/publications.dart';
 import '../widgets/common.dart';
 import '../widgets/publication_markdown.dart';
+import '../widgets/safflower_backdrop.dart';
 
 const regulatoryHonesty =
     'Investigational. No FDA-approved plant-made insulin exists. Nothing here '
@@ -41,7 +42,7 @@ class PublicationsPage extends StatelessWidget {
     if (embedded) return body;
     return Scaffold(
       appBar: AppBar(title: const Text('Publications')),
-      body: body,
+      body: SafflowerBackdrop(child: body),
     );
   }
 }
@@ -119,7 +120,8 @@ class PublicationReaderPage extends StatelessWidget {
           ),
         ],
       ),
-      body: FutureBuilder<String>(
+      body: SafflowerBackdrop(
+          child: FutureBuilder<String>(
         future: p.load(),
         builder: (context, snap) {
           if (snap.hasError) {
@@ -130,7 +132,7 @@ class PublicationReaderPage extends StatelessWidget {
           }
           return PageBody(children: [PublicationMarkdown(snap.data!)]);
         },
-      ),
+      )),
     );
   }
 }

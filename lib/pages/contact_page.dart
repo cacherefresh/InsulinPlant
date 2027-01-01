@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/contact.dart';
 import '../widgets/common.dart';
+import '../widgets/safflower_backdrop.dart';
 
 /// The contact form. Submitting opens the reader's own mail program with
 /// everything filled in, because the site is static and has nothing to post
@@ -74,7 +75,8 @@ class _ContactPageState extends State<ContactPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Contact')),
-      body: Form(
+      body: SafflowerBackdrop(
+          child: Form(
         key: _formKey,
         child: PageBody(children: [
           const Lead(
@@ -86,7 +88,6 @@ class _ContactPageState extends State<ContactPage> {
             initialValue: _purpose,
             decoration: const InputDecoration(
               labelText: 'Purpose',
-              border: OutlineInputBorder(),
             ),
             items: [
               for (final p in contactPurposes)
@@ -101,7 +102,6 @@ class _ContactPageState extends State<ContactPage> {
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'First name',
-                  border: OutlineInputBorder(),
                 ),
                 validator: _required,
               ),
@@ -113,7 +113,6 @@ class _ContactPageState extends State<ContactPage> {
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'Last name',
-                  border: OutlineInputBorder(),
                 ),
                 validator: _required,
               ),
@@ -124,7 +123,6 @@ class _ContactPageState extends State<ContactPage> {
             keyboardType: TextInputType.emailAddress,
             decoration: const InputDecoration(
               labelText: 'Email',
-              border: OutlineInputBorder(),
             ),
             validator: _checkEmail,
           ),
@@ -132,7 +130,6 @@ class _ContactPageState extends State<ContactPage> {
             controller: _organization,
             decoration: const InputDecoration(
               labelText: 'Organization (optional)',
-              border: OutlineInputBorder(),
             ),
           ),
           TextFormField(
@@ -140,7 +137,6 @@ class _ContactPageState extends State<ContactPage> {
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(
               labelText: 'Phone number (optional)',
-              border: OutlineInputBorder(),
             ),
           ),
           TextFormField(
@@ -148,7 +144,6 @@ class _ContactPageState extends State<ContactPage> {
             decoration: const InputDecoration(
               labelText: 'Subject',
               helperText: 'The purpose is added in front of this.',
-              border: OutlineInputBorder(),
             ),
             validator: _required,
           ),
@@ -159,7 +154,6 @@ class _ContactPageState extends State<ContactPage> {
             decoration: const InputDecoration(
               labelText: 'Message',
               alignLabelWithHint: true,
-              border: OutlineInputBorder(),
             ),
             validator: _required,
           ),
@@ -172,7 +166,7 @@ class _ContactPageState extends State<ContactPage> {
             onPressed: _submit,
           ),
         ]),
-      ),
+      )),
     );
   }
 }

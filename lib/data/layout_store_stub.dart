@@ -3,3 +3,7 @@
 String? readLayout() => null;
 
 void writeLayout(String value) {}
+
+String? readThemeMode() => null;
+
+void writeThemeMode(String value) {}
