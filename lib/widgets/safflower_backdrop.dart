@@ -6,7 +6,8 @@ const _flame = Color(0xFFFF8A1F);
 const _gold = Color(0xFFFFD23F);
 
 /// The page background: a safflower drawn in light on the page, with a
-/// few petals drifting down past it. One flower drops seeds that turn to oil
+/// few petals drifting down past it. A magnifying glass over one branch shows
+/// the gene that is added to it. One flower drops seeds that turn to oil
 /// and fill a vial, and the filled vials ride a line along the bottom of the
 /// page and out through a door to the patient. Purely decorative; it takes no taps and sits behind [child].
 class SafflowerBackdrop extends StatefulWidget {
@@ -64,6 +65,20 @@ class _SafflowerBackdropState extends State<SafflowerBackdrop>
           child: IgnorePointer(
             child: RepaintBoundary(
               child: CustomPaint(
+                painter: _LensPainter(
+                  _clock,
+                  accent: Theme.of(context).colorScheme.primary,
+                  page: Theme.of(context).colorScheme.surface,
+                  ink: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: RepaintBoundary(
+              child: CustomPaint(
                 painter: _PetalPainter(_clock),
                 foregroundPainter: _LinePainter(
                   _clock,
@@ -95,6 +110,10 @@ class _SafflowerBackdropState extends State<SafflowerBackdrop>
 /// vial under it stands clear of the stem, and on a wide page both stay in
 /// the margin beside the text.
 const _seedTip = Offset(0.16, -0.83);
+
+/// Where the magnifying glass hovers, in plant units: over the lowest of the
+/// left-hand branches, about halfway up the plant.
+const _lensAt = Offset(-0.15, -0.53);
 
 /// The same spot on the page.
 Offset _seedHead(Size size) {
@@ -614,4 +633,294 @@ class _LinePainter extends CustomPainter {
       oldDelegate.ink != ink ||
       oldDelegate.accent != accent ||
       oldDelegate.page != page;
+}
+
+/// Small text, centred on [at], used for the labels in the lens.
+void _label(Canvas canvas, Offset at, String text, double size, Color color,
+    {bool mono = false}) {
+  final p = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: TextStyle(
+        fontFamily: mono ? 'JetBrains Mono' : 'Exo 2',
+        fontSize: size,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.2,
+        color: color,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  p.paint(canvas, at - Offset(p.width / 2, p.height / 2));
+}
+
+/// The magnifying glass over one branch, showing what makes the plant a
+/// modified one: the branch's own DNA, and the gene cassette going into it.
+///
+/// The cassette is the real one from the patent behind this project, in the
+/// order it is built: the phaseolin promoter, which switches the gene on in
+/// the seed and nowhere else; oleosin, the oil-body protein the insulin rides
+/// on; the trypsin-cleavable linker that later lets the insulin be cut free;
+/// and the insulin itself.
+class _LensPainter extends CustomPainter {
+  _LensPainter(
+    this.clock, {
+    required this.accent,
+    required this.page,
+    required this.ink,
+  }) : super(repaint: clock);
+
+  final Animation<double> clock;
+  final Color accent;
+  final Color page;
+  final Color ink;
+
+  /// Gene insertions per lap of the clock. A whole number, so the loop has no
+  /// seam: at 90 seconds a lap, one every fifteen.
+  static const _cycles = 6;
+
+  /// Turns of the helix per lap, also whole.
+  static const _turns = 9;
+
+  static const _parts = [
+    ('PHAS', Color(0xFF6BA8FF)),
+    ('OLEO', Color(0xFFFFC533)),
+    ('LNK', Color(0xFFB59BFF)),
+    ('INSULIN', Color(0xFF7EE787)),
+  ];
+
+  static double _smooth(double t) {
+    final x = t.clamp(0.0, 1.0);
+    return x * x * (3 - 2 * x);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final at = _stand(size);
+    final v = clock.value;
+    final c = (v * _cycles) % 1.0;
+    final r = at.narrow ? 46.0 : 74.0;
+    final strength = at.narrow ? 0.7 : 1.0;
+
+    // Held clear of the left edge, which the plant itself stands close to on
+    // a narrow page.
+    final home = Offset(
+      math.max(r + 10, at.baseX + _lensAt.dx * at.h),
+      size.height + 4 + _lensAt.dy * at.h,
+    );
+    // The drift: a slow, shallow wander, whole turns per lap.
+    final centre = home +
+        Offset(math.sin(2 * math.pi * v * 2) * 5,
+            math.cos(2 * math.pi * v * 3) * 4);
+
+    canvas.save();
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: centre, radius: r)));
+    canvas.translate(centre.dx, centre.dy);
+
+    // The glass itself, lighter than the page behind it.
+    canvas.drawCircle(
+      Offset.zero,
+      r,
+      Paint()
+        ..shader = RadialGradient(colors: [
+          Color.lerp(page, accent, 0.10)!,
+          Color.lerp(page, accent, 0.03)!,
+        ]).createShader(Rect.fromCircle(center: Offset.zero, radius: r)),
+    );
+
+    _branch(canvas, r, strength);
+    _helix(canvas, r, v, strength);
+    _cassette(canvas, r, c, strength);
+
+    // The curve of light across the glass.
+    canvas.drawCircle(
+      Offset(-r * 0.3, -r * 0.35),
+      r * 0.62,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.05 * strength)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.35),
+    );
+    canvas.restore();
+
+    _frame(canvas, centre, r, strength);
+    _caption(canvas, centre, r, size, strength);
+  }
+
+  /// The magnified branch, running behind everything in the glass: far
+  /// thicker than the real one, with the spines of its leaves showing.
+  void _branch(Canvas canvas, double r, double strength) {
+    final stem = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..color = accent.withValues(alpha: 0.22 * strength)
+      ..strokeWidth = r * 0.34;
+    canvas.drawPath(
+      Path()
+        ..moveTo(-r * 1.1, r * 0.62)
+        ..quadraticBezierTo(0, r * 0.30, r * 1.1, r * 0.46),
+      stem,
+    );
+    stem
+      ..strokeWidth = 1.4
+      ..color = accent.withValues(alpha: 0.40 * strength);
+    for (var i = -1; i <= 1; i++) {
+      final x = i * r * 0.52;
+      canvas.drawLine(Offset(x, r * 0.40), Offset(x + r * 0.16, r * 0.18), stem);
+    }
+  }
+
+  /// The double helix across the top half, turning slowly.
+  void _helix(Canvas canvas, double r, double v, double strength) {
+    final y = -r * 0.40;
+    final from = -r * 0.80;
+    final to = r * 0.80;
+    final amp = r * 0.20;
+    final phase = 2 * math.pi * v * _turns;
+    double wave(double x, double side) =>
+        y + math.sin((x - from) / (to - from) * 4 * math.pi + phase + side) * amp;
+
+    // The rungs first, so the strands lie over them.
+    final rung = Paint()..strokeWidth = 1.4;
+    for (var i = 0; i <= 14; i++) {
+      final x = from + (to - from) * i / 14;
+      final a = wave(x, 0);
+      final b = wave(x, math.pi);
+      // Fainter where the strands cross, as they would be edge-on.
+      rung.color = ink.withValues(
+          alpha: 0.10 * strength + 0.26 * strength * ((a - b).abs() / (2 * amp)));
+      canvas.drawLine(Offset(x, a), Offset(x, b), rung);
+    }
+    for (final side in const [0.0, math.pi]) {
+      final path = Path();
+      for (var i = 0; i <= 48; i++) {
+        final x = from + (to - from) * i / 48;
+        final p = Offset(x, wave(x, side));
+        i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..color = (side == 0 ? accent : ink).withValues(alpha: 0.75 * strength),
+      );
+    }
+    _label(canvas, Offset(0, -r * 0.82), 'DNA OF THE PLANT', r * 0.105,
+        ink.withValues(alpha: 0.60 * strength),
+        mono: true);
+  }
+
+  /// The gene cassette sliding into a gap in the strand below the helix.
+  void _cassette(Canvas canvas, double r, double c, double strength) {
+    final y = r * 0.05;
+    final width = r * 1.44;
+    final height = r * 0.26;
+    // In from the left, then a moment settled, then gone again.
+    final arriving = _smooth(c / 0.45);
+    final leaving = _smooth((c - 0.88) / 0.12);
+    final x = -r * 2.4 + (r * 2.4) * arriving + r * 2.4 * leaving;
+    final landed = _smooth((c - 0.42) / 0.08) * (1 - leaving);
+
+    // The strand it goes into, with a gap the cassette fills.
+    final strand = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..color = ink.withValues(alpha: 0.45 * strength);
+    for (final side in const [-1.0, 1.0]) {
+      canvas.drawLine(Offset(side * r * 0.95, y), Offset(side * width / 2, y),
+          strand);
+    }
+
+    if (landed > 0) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+              center: Offset(0, y), width: width + 8, height: height + 8),
+          const Radius.circular(6),
+        ),
+        Paint()
+          ..color = accent.withValues(alpha: 0.35 * landed * strength)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      );
+    }
+
+    canvas.save();
+    canvas.translate(x, 0);
+    var left = -width / 2;
+    for (final (name, color) in _parts) {
+      // INSULIN is the point of the whole thing, so it gets the room.
+      final w = width * (name == 'INSULIN' ? 0.34 : 0.22);
+      final box = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, y - height / 2, w - 2, height),
+        const Radius.circular(3),
+      );
+      canvas.drawRRect(box, Paint()..color = color.withValues(alpha: 0.85 * strength));
+      _label(canvas, Offset(left + (w - 2) / 2, y), name, r * 0.10,
+          const Color(0xFF0A0A12).withValues(alpha: 0.92 * strength),
+          mono: true);
+      left += w;
+    }
+    canvas.restore();
+  }
+
+  /// The rim and the handle.
+  void _frame(Canvas canvas, Offset centre, double r, double strength) {
+    final handle = Offset.fromDirection(0.85, r);
+    canvas.drawLine(
+      centre + handle,
+      centre + handle * 1.55,
+      Paint()
+        ..strokeWidth = r * 0.17
+        ..strokeCap = StrokeCap.round
+        ..color = ink.withValues(alpha: 0.55 * strength),
+    );
+    canvas.drawCircle(
+      centre,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.075
+        ..color = ink.withValues(alpha: 0.65 * strength),
+    );
+    canvas.drawCircle(
+      centre,
+      r - r * 0.04,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = accent.withValues(alpha: 0.50 * strength),
+    );
+  }
+
+  /// The line under the glass saying what the cassette is.
+  void _caption(
+      Canvas canvas, Offset centre, double r, Size size, double strength) {
+    if (size.width < 420) return;
+    final line = TextPainter(
+      text: TextSpan(
+        text: 'seed-only promoter + oil-body anchor + insulin',
+        style: TextStyle(
+          fontFamily: 'Exo 2',
+          fontSize: r * 0.135,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.2,
+          color: ink.withValues(alpha: 0.50 * strength),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    // Centred under the glass, but never off the edge of the page.
+    final x = (centre.dx - line.width / 2)
+        .clamp(10.0, math.max(10.0, size.width - line.width - 10))
+        .toDouble();
+    line.paint(canvas, Offset(x, centre.dy + r + 8));
+  }
+
+  @override
+  bool shouldRepaint(_LensPainter oldDelegate) =>
+      oldDelegate.accent != accent ||
+      oldDelegate.page != page ||
+      oldDelegate.ink != ink;
 }
