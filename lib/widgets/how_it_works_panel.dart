@@ -5,12 +5,6 @@ import '../pages/publications_page.dart';
 import '../theme.dart';
 import 'common.dart';
 
-/// The green of our side of the work.
-const _ours = Tone.accent;
-
-/// The purple of the fill-finish stage somebody else does.
-const _theirs = Color(0xFFA78BFA);
-
 /// "In short": the route from plant to pharmacy, with our part in a glowing
 /// green box and the fill-finish part in a purple one.
 ///
@@ -33,6 +27,12 @@ class HowItWorksPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final palette = Palette.of(context);
+    // The green of our side of the work, and the purple of the fill-finish
+    // stage somebody else does.
+    final ours = palette.accent;
+    final theirs =
+        palette.isDark ? const Color(0xFFA78BFA) : const Color(0xFF7E57C2);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -48,15 +48,15 @@ class HowItWorksPanel extends StatelessWidget {
         const SizedBox(height: 16),
         Text('In short:', style: t.titleMedium),
         const SizedBox(height: 10),
-        const _StepBox(
-          color: _ours,
+        _StepBox(
+          color: ours,
           glow: true,
           title: 'What we do',
           steps: ourSteps,
         ),
         const SizedBox(height: 12),
-        const _StepBox(
-          color: _theirs,
+        _StepBox(
+          color: theirs,
           glow: false,
           title: 'What a fill-finish partner does',
           note: partnerNote,
@@ -91,7 +91,7 @@ class _StepBox extends StatelessWidget {
       decoration: BoxDecoration(
         // Mostly opaque, so the steps stay readable over the backdrop.
         color: Color.alphaBlend(
-            color.withValues(alpha: 0.07), Tone.tint(Tone.panel, 0.90)),
+            color.withValues(alpha: 0.07), Tone.tint(Palette.of(context).panel, 0.90)),
         border: Border.all(color: color, width: 1.5),
         borderRadius: BorderRadius.circular(16),
         boxShadow: glow

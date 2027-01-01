@@ -2,13 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../theme.dart';
-
-const _stem = Tone.accent;
 const _flame = Color(0xFFFF8A1F);
 const _gold = Color(0xFFFFD23F);
 
-/// The page background: a safflower drawn in light on the dark page, with a
+/// The page background: a safflower drawn in light on the page, with a
 /// few petals drifting down past it. Purely decorative; it takes no taps and
 /// sits behind [child].
 class SafflowerBackdrop extends StatefulWidget {
@@ -53,10 +50,12 @@ class _SafflowerBackdropState extends State<SafflowerBackdrop>
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        const Positioned.fill(
+        Positioned.fill(
           child: IgnorePointer(
             child: RepaintBoundary(
-              child: CustomPaint(painter: _PlantPainter()),
+              child: CustomPaint(
+                painter: _PlantPainter(Theme.of(context).colorScheme.primary),
+              ),
             ),
           ),
         ),
@@ -83,15 +82,19 @@ class _SafflowerBackdropState extends State<SafflowerBackdrop>
 }
 
 /// The plant. Drawn once, in units of its own height, standing at the lower
-/// right of the page.
+/// left of the page.
 class _PlantPainter extends CustomPainter {
-  const _PlantPainter();
+  const _PlantPainter(this._stem);
+
+  /// The green of the stem and leaves, from the theme in use.
+  final Color _stem;
 
   @override
   void paint(Canvas canvas, Size size) {
     final narrow = size.width < 700;
     final h = math.min(size.height * 0.96, 860.0);
-    final baseX = narrow ? size.width - 58 : size.width - math.max(150.0, h * 0.30);
+    // On the left, clear of the "In short" panel on the right.
+    final baseX = narrow ? 58.0 : math.max(150.0, h * 0.30);
     // Fainter on a phone, where it sits behind the text.
     final strength = narrow ? 0.42 : 1.0;
 
@@ -261,7 +264,7 @@ class _PlantPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PlantPainter oldDelegate) => false;
+  bool shouldRepaint(_PlantPainter oldDelegate) => oldDelegate._stem != _stem;
 }
 
 class _Petal {

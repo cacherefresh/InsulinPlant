@@ -2,96 +2,192 @@ import 'package:flutter/material.dart';
 
 import 'widgets/crystal.dart';
 
-/// The site's look: a near-black page, panels one step lighter with hairline
-/// borders, one bright green for anything that can be pressed, and gold kept
-/// for the funding ask.
+/// The site's look: panels with hairline borders on a plain page, one green
+/// for anything that can be pressed, and gold kept for the funding ask. It
+/// comes in a dark and a light version with the same shapes.
 ///
-/// Every colour a page needs comes from here or from the [ColorScheme] built
-/// below, so a page never picks its own.
-abstract final class Tone {
+/// Every colour a page needs comes from the [Palette] in use or from the
+/// [ColorScheme] built from it, so a page never picks its own.
+class Palette {
+  const Palette({
+    required this.brightness,
+    required this.page,
+    required this.bar,
+    required this.panel,
+    required this.raised,
+    required this.field,
+    required this.line,
+    required this.lineStrong,
+    required this.text,
+    required this.textSoft,
+    required this.textFaint,
+    required this.accent,
+    required this.onAccent,
+    required this.accentWash,
+    required this.onAccentWash,
+    required this.coral,
+    required this.coralWash,
+    required this.onCoralWash,
+    required this.gold,
+    required this.error,
+    required this.errorWash,
+    required this.onErrorWash,
+  });
+
+  final Brightness brightness;
+
   /// The page itself.
-  static const page = Color(0xFF0A0A12);
+  final Color page;
 
   /// Bars and the slide-out panel.
-  static const bar = Color(0xFF12121B);
+  final Color bar;
 
   /// Cards.
-  static const panel = Color(0xFF12121F);
+  final Color panel;
 
   /// A panel resting on a panel: table headers, open menus.
-  static const raised = Color(0xFF1C1C28);
+  final Color raised;
 
   /// Text fields.
-  static const field = Color(0xFF10111B);
+  final Color field;
 
-  /// Hairline borders. White, mostly transparent, so they sit on any panel.
-  static const line = Color(0x24FFFFFF);
-  static const lineStrong = Color(0x40FFFFFF);
+  /// Hairline borders, mostly transparent so they sit on any panel.
+  final Color line;
+  final Color lineStrong;
 
-  static const text = Color(0xFFF3EEF0);
-  static const textSoft = Color(0xFFC8C8E0);
-  static const textFaint = Color(0xFF8888A8);
+  final Color text;
+  final Color textSoft;
+  final Color textFaint;
 
   /// The green of the plant. Links, buttons, icons, the selected tab.
-  static const accent = Color(0xFF7EE787);
-  static const onAccent = Color(0xFF06140A);
+  final Color accent;
+  final Color onAccent;
+
+  /// A panel washed with the accent, and the text that goes on it.
+  final Color accentWash;
+  final Color onAccentWash;
 
   /// Estimates and cautions.
-  static const coral = Color(0xFFE07856);
+  final Color coral;
+  final Color coralWash;
+  final Color onCoralWash;
 
   /// The funding ask, and nothing else.
-  static const gold = Color(0xFFFFD700);
+  final Color gold;
 
+  final Color error;
+  final Color errorWash;
+  final Color onErrorWash;
+
+  bool get isDark => brightness == Brightness.dark;
+
+  static const dark = Palette(
+    brightness: Brightness.dark,
+    page: Color(0xFF0A0A12),
+    bar: Color(0xFF12121B),
+    panel: Color(0xFF12121F),
+    raised: Color(0xFF1C1C28),
+    field: Color(0xFF10111B),
+    line: Color(0x24FFFFFF),
+    lineStrong: Color(0x40FFFFFF),
+    text: Color(0xFFF3EEF0),
+    textSoft: Color(0xFFC8C8E0),
+    textFaint: Color(0xFF8888A8),
+    accent: Color(0xFF7EE787),
+    onAccent: Color(0xFF06140A),
+    accentWash: Color(0xFF13261C),
+    onAccentWash: Color(0xFFC9F7CD),
+    coral: Color(0xFFE07856),
+    coralWash: Color(0xFF2B1B18),
+    onCoralWash: Color(0xFFF2B5A2),
+    gold: Color(0xFFFFD700),
+    error: Color(0xFFFF6B6B),
+    errorWash: Color(0xFF3A1416),
+    onErrorWash: Color(0xFFFFB4B4),
+  );
+
+  /// Warm paper and dark ink. The green and gold are deepened so they still
+  /// read as text on a pale page.
+  static const light = Palette(
+    brightness: Brightness.light,
+    page: Color(0xFFF4F1EB),
+    bar: Color(0xFFFAF8F2),
+    panel: Color(0xFFFFFFFF),
+    raised: Color(0xFFEFEBE3),
+    field: Color(0xFFFFFFFF),
+    line: Color(0x2429232F),
+    lineStrong: Color(0x5029232F),
+    text: Color(0xFF29232F),
+    textSoft: Color(0xFF4A4453),
+    textFaint: Color(0xFF6E6877),
+    accent: Color(0xFF1B7F45),
+    onAccent: Color(0xFFFFFFFF),
+    accentWash: Color(0xFFDDF3E2),
+    onAccentWash: Color(0xFF0F3D21),
+    coral: Color(0xFFB4532F),
+    coralWash: Color(0xFFF7E2DA),
+    onCoralWash: Color(0xFF7A3016),
+    gold: Color(0xFF9A6B00),
+    error: Color(0xFFC62828),
+    errorWash: Color(0xFFFBE0E0),
+    onErrorWash: Color(0xFF7A1010),
+  );
+
+  static Palette of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? dark : light;
+
+  ColorScheme get scheme => ColorScheme(
+        brightness: brightness,
+        primary: accent,
+        onPrimary: onAccent,
+        primaryContainer: accentWash,
+        onPrimaryContainer: onAccentWash,
+        secondary: textSoft,
+        onSecondary: page,
+        secondaryContainer: raised,
+        onSecondaryContainer: textSoft,
+        tertiary: coral,
+        onTertiary: page,
+        tertiaryContainer: coralWash,
+        onTertiaryContainer: onCoralWash,
+        error: error,
+        onError: page,
+        errorContainer: errorWash,
+        onErrorContainer: onErrorWash,
+        surface: page,
+        onSurface: text,
+        onSurfaceVariant: textSoft,
+        surfaceContainerLowest: page,
+        surfaceContainerLow: panel,
+        surfaceContainer: panel,
+        surfaceContainerHigh: raised,
+        surfaceContainerHighest: raised,
+        outline: textFaint,
+        outlineVariant: line,
+        shadow: Colors.black,
+        scrim: Colors.black,
+        inverseSurface: text,
+        onInverseSurface: page,
+        inversePrimary: accent,
+        surfaceTint: Colors.transparent,
+      );
+}
+
+/// Things about the look that do not change with the palette.
+abstract final class Tone {
   /// Labels that should read as data rather than prose: tags, dates, counters.
   static const mono = 'JetBrains Mono';
   static const sans = 'Exo 2';
 
   /// [color] at [alpha], for tinted fills and borders.
-  static Color tint(Color color, double alpha) =>
-      color.withValues(alpha: alpha);
+  static Color tint(Color color, double alpha) => color.withValues(alpha: alpha);
 }
 
-const _scheme = ColorScheme(
-  brightness: Brightness.dark,
-  primary: Tone.accent,
-  onPrimary: Tone.onAccent,
-  primaryContainer: Color(0xFF13261C),
-  onPrimaryContainer: Color(0xFFC9F7CD),
-  secondary: Color(0xFFC7BDCE),
-  onSecondary: Tone.page,
-  secondaryContainer: Tone.raised,
-  onSecondaryContainer: Color(0xFFD4CFDB),
-  tertiary: Tone.coral,
-  onTertiary: Tone.page,
-  tertiaryContainer: Color(0xFF2B1B18),
-  onTertiaryContainer: Color(0xFFF2B5A2),
-  error: Color(0xFFFF6B6B),
-  onError: Color(0xFF1A0506),
-  errorContainer: Color(0xFF3A1416),
-  onErrorContainer: Color(0xFFFFB4B4),
-  surface: Tone.page,
-  onSurface: Tone.text,
-  onSurfaceVariant: Tone.textSoft,
-  surfaceContainerLowest: Color(0xFF07070D),
-  surfaceContainerLow: Tone.panel,
-  surfaceContainer: Color(0xFF161624),
-  surfaceContainerHigh: Tone.raised,
-  surfaceContainerHighest: Color(0xFF242433),
-  outline: Tone.textFaint,
-  outlineVariant: Tone.line,
-  shadow: Colors.black,
-  scrim: Colors.black,
-  inverseSurface: Tone.text,
-  onInverseSurface: Tone.page,
-  inversePrimary: Color(0xFF2E7D4F),
-  surfaceTint: Colors.transparent,
-);
-
-TextTheme _text(TextTheme base) {
+TextTheme _text(TextTheme base, Palette p) {
   TextStyle? tight(TextStyle? s, FontWeight w) =>
       s?.copyWith(fontWeight: w, letterSpacing: -0.3, height: 1.2);
   TextStyle? prose(TextStyle? s) =>
-      s?.copyWith(height: 1.6, color: Tone.textSoft);
+      s?.copyWith(height: 1.6, color: p.textSoft);
   return base.copyWith(
     headlineMedium: tight(base.headlineMedium, FontWeight.w800),
     headlineSmall: tight(base.headlineSmall, FontWeight.w700),
@@ -100,20 +196,19 @@ TextTheme _text(TextTheme base) {
     titleSmall: base.titleSmall?.copyWith(fontWeight: FontWeight.w600),
     bodyLarge: prose(base.bodyLarge),
     bodyMedium: prose(base.bodyMedium),
-    bodySmall: prose(base.bodySmall)?.copyWith(color: Tone.textFaint),
+    bodySmall: prose(base.bodySmall)?.copyWith(color: p.textFaint),
   );
 }
 
-/// The one theme the site uses. It is dark whatever the reader's device says,
-/// because the look depends on it.
-ThemeData buildTheme() {
+/// The site theme in the given palette.
+ThemeData buildTheme(Palette p) {
   final base = ThemeData(
-    colorScheme: _scheme,
+    colorScheme: p.scheme,
     useMaterial3: true,
     fontFamily: Tone.sans,
-    scaffoldBackgroundColor: Tone.page,
+    scaffoldBackgroundColor: p.page,
   );
-  final text = _text(base.textTheme);
+  final text = _text(base.textTheme, p);
   final rounded = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(14),
   );
@@ -132,29 +227,29 @@ ThemeData buildTheme() {
   return base.copyWith(
     textTheme: text,
     splashFactory: InkSparkle.splashFactory,
-    dividerTheme: const DividerThemeData(color: Tone.line, thickness: 1),
+    dividerTheme: DividerThemeData(color: p.line, thickness: 1),
     appBarTheme: AppBarTheme(
-      backgroundColor: Tone.bar,
-      foregroundColor: Tone.text,
+      backgroundColor: p.bar,
+      foregroundColor: p.text,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       // The sizes in a ThemeData's text theme are filled in later, per
       // page, so a style taken from it here needs its size spelled out.
       titleTextStyle: text.titleLarge?.copyWith(
-        color: Tone.text,
+        color: p.text,
         fontSize: 20,
       ),
-      shape: const Border(bottom: BorderSide(color: Tone.line)),
+      shape: Border(bottom: BorderSide(color: p.line)),
     ),
     cardTheme: CardThemeData(
       elevation: 0,
       // Not quite opaque, so the backdrop shows through as a ghost.
-      color: Tone.tint(Tone.panel, 0.86),
+      color: Tone.tint(p.panel, 0.86),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Tone.line),
+        side: BorderSide(color: p.line),
       ),
       margin: EdgeInsets.zero,
     ),
@@ -164,7 +259,7 @@ ThemeData buildTheme() {
         backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) =>
-              s.contains(WidgetState.disabled) ? Tone.textFaint : Tone.onAccent,
+              s.contains(WidgetState.disabled) ? p.textFaint : p.onAccent,
         ),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         shadowColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -175,15 +270,15 @@ ThemeData buildTheme() {
           EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         ),
         backgroundBuilder: (context, states, child) =>
-            _crystal(states, child, solid: true),
+            _crystal(context, states, child, solid: true),
       ),
     ),
     // The quiet button: clear glass with a green rim.
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-        foregroundColor: const WidgetStatePropertyAll(Tone.text),
-        iconColor: const WidgetStatePropertyAll(Tone.accent),
+        foregroundColor: WidgetStatePropertyAll(p.text),
+        iconColor: WidgetStatePropertyAll(p.accent),
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         side: const WidgetStatePropertyAll(BorderSide.none),
         shape: WidgetStatePropertyAll(rounded),
@@ -192,94 +287,94 @@ ThemeData buildTheme() {
           EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         ),
         backgroundBuilder: (context, states, child) =>
-            _crystal(states, child, solid: false),
+            _crystal(context, states, child, solid: false),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: Tone.accent,
+        foregroundColor: p.accent,
         shape: rounded,
         textStyle: label,
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(foregroundColor: Tone.textSoft),
+      style: IconButton.styleFrom(foregroundColor: p.textSoft),
     ),
     // Source links.
     chipTheme: ChipThemeData(
-      backgroundColor: Tone.tint(Tone.accent, 0.07),
-      side: BorderSide(color: Tone.tint(Tone.accent, 0.24)),
+      backgroundColor: Tone.tint(p.accent, 0.07),
+      side: BorderSide(color: Tone.tint(p.accent, 0.24)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      labelStyle: text.labelSmall?.copyWith(color: Tone.text, fontSize: 11),
-      iconTheme: const IconThemeData(color: Tone.accent, size: 16),
+      labelStyle: text.labelSmall?.copyWith(color: p.text, fontSize: 11),
+      iconTheme: IconThemeData(color: p.accent, size: 16),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Tone.field,
-      border: field(Tone.lineStrong),
-      enabledBorder: field(Tone.lineStrong),
-      focusedBorder: field(Tone.accent, 1.5),
-      errorBorder: field(_scheme.error),
-      focusedErrorBorder: field(_scheme.error, 1.5),
-      labelStyle: const TextStyle(color: Tone.textFaint),
-      floatingLabelStyle: const TextStyle(color: Tone.accent),
-      helperStyle: const TextStyle(color: Tone.textFaint),
+      fillColor: p.field,
+      border: field(p.lineStrong),
+      enabledBorder: field(p.lineStrong),
+      focusedBorder: field(p.accent, 1.5),
+      errorBorder: field(p.error),
+      focusedErrorBorder: field(p.error, 1.5),
+      labelStyle: TextStyle(color: p.textFaint),
+      floatingLabelStyle: TextStyle(color: p.accent),
+      helperStyle: TextStyle(color: p.textFaint),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Tone.bar,
+      backgroundColor: p.bar,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      indicatorColor: Tone.tint(Tone.accent, 0.12),
+      indicatorColor: Tone.tint(p.accent, 0.12),
       indicatorShape: StadiumBorder(
-        side: BorderSide(color: Tone.tint(Tone.accent, 0.40)),
+        side: BorderSide(color: Tone.tint(p.accent, 0.40)),
       ),
       iconTheme: WidgetStateProperty.resolveWith(
         (s) => IconThemeData(
-          color: s.contains(WidgetState.selected) ? Tone.accent : Tone.textFaint,
+          color: s.contains(WidgetState.selected) ? p.accent : p.textFaint,
         ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
-        (s) => navLabel(selected: s.contains(WidgetState.selected)),
+        (s) => navLabel(p, selected: s.contains(WidgetState.selected)),
       ),
     ),
-    drawerTheme: const DrawerThemeData(
-      backgroundColor: Tone.bar,
+    drawerTheme: DrawerThemeData(
+      backgroundColor: p.bar,
       surfaceTintColor: Colors.transparent,
-      shape: Border(right: BorderSide(color: Tone.line)),
+      shape: Border(right: BorderSide(color: p.line)),
     ),
-    expansionTileTheme: const ExpansionTileThemeData(
-      iconColor: Tone.accent,
-      collapsedIconColor: Tone.textSoft,
-      shape: Border(),
-      collapsedShape: Border(),
+    expansionTileTheme: ExpansionTileThemeData(
+      iconColor: p.accent,
+      collapsedIconColor: p.textSoft,
+      shape: const Border(),
+      collapsedShape: const Border(),
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
-        color: Tone.raised,
+        color: p.raised,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Tone.lineStrong),
+        border: Border.all(color: p.lineStrong),
       ),
-      textStyle: const TextStyle(color: Tone.text, fontSize: 12),
+      textStyle: TextStyle(color: p.text, fontSize: 12),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: Tone.accent),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: p.accent),
     scrollbarTheme: ScrollbarThemeData(
-      thumbColor: WidgetStatePropertyAll(Tone.tint(Colors.white, 0.18)),
+      thumbColor: WidgetStatePropertyAll(Tone.tint(p.textFaint, 0.40)),
     ),
   );
 }
 
 /// A tab label. [tight] is the phone size, where six tabs share 360px.
-TextStyle navLabel({required bool selected, bool tight = false}) => TextStyle(
+TextStyle navLabel(Palette p, {required bool selected, bool tight = false}) => TextStyle(
   fontFamily: Tone.sans,
   fontSize: tight ? 9 : 12,
   letterSpacing: tight ? -0.4 : 0.1,
   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-  color: selected ? Tone.text : Tone.textFaint,
+  color: selected ? p.text : p.textFaint,
 );
 
 /// The outline of a panel that should stand out: a green hairline and a soft
 /// green glow, as on the "What we do" box.
-BoxDecoration glowBox({Color color = Tone.accent, double radius = 18}) =>
+BoxDecoration glowBox({required Color color, double radius = 18}) =>
     BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
       boxShadow: [
@@ -291,9 +386,14 @@ BoxDecoration glowBox({Color color = Tone.accent, double radius = 18}) =>
       ],
     );
 
-Widget _crystal(Set<WidgetState> states, Widget? child, {required bool solid}) =>
+Widget _crystal(
+  BuildContext context,
+  Set<WidgetState> states,
+  Widget? child, {
+  required bool solid,
+}) =>
     Crystal(
-      color: Tone.accent,
+      color: Theme.of(context).colorScheme.primary,
       solid: solid,
       enabled: !states.contains(WidgetState.disabled),
       hot: states.contains(WidgetState.hovered) ||

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 
+import 'data/theme_mode.dart';
 import 'data/contact.dart';
 import 'data/layout_mode.dart';
 import 'pages/about_page.dart';
@@ -87,6 +88,8 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final tab = _tabs[_index];
+    final palette = Palette.of(context);
+    final fundingGold = palette.gold;
     final width = MediaQuery.sizeOf(context).width;
     final wide = isWide(_layout, width);
     // Seven destinations on a phone leave about 51px each. At the default
@@ -102,6 +105,30 @@ class _AppShellState extends State<AppShell> {
       appBar: AppBar(
         title: Text(tab.title),
         actions: [
+          IconButton(
+            tooltip: themeTooltip(themeMode.value, palette.isDark),
+            // Same idea as the layout toggle beside it: the icon shows what
+            // is in use, and "auto" under it says the device chose.
+            icon: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                    palette.isDark
+                        ? Icons.dark_mode_outlined
+                        : Icons.light_mode_outlined,
+                    size: 20),
+                Text(
+                  themeMode.value == ThemeMode.system ? 'auto' : '',
+                  style: const TextStyle(
+                      fontFamily: Tone.mono,
+                      fontSize: 8,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+            onPressed: cycleThemeMode,
+          ),
           IconButton(
             tooltip: layoutTooltip(_layout, wide),
             // The icon alone cannot tell automatic-desktop from chosen
@@ -217,6 +244,7 @@ class _AppShellState extends State<AppShell> {
               labelTextStyle: tightLabels
                   ? WidgetStateProperty.resolveWith(
                       (states) => navLabel(
+                        palette,
                         selected: states.contains(WidgetState.selected),
                         tight: true,
                       ),
@@ -224,8 +252,8 @@ class _AppShellState extends State<AppShell> {
                   : null,
             ),
         child: DecoratedBox(
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: Tone.line)),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: palette.line)),
           ),
           child: NavigationBar(
             selectedIndex: _index,

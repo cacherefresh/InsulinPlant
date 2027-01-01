@@ -223,7 +223,7 @@ class InfoCard extends StatelessWidget {
         ),
       ),
     );
-    return highlight ? DecoratedBox(decoration: glowBox(), child: card) : card;
+    return highlight ? DecoratedBox(decoration: glowBox(color: c.primary), child: card) : card;
   }
 }
 
@@ -311,10 +311,6 @@ class Timeline extends StatelessWidget {
 }
 
 /// An icon with its word underneath. Greyed out when it does nothing.
-/// The gold the funding bar is drawn in, so the ask stands apart from the
-/// green the rest of the site uses.
-const fundingGold = Tone.gold;
-
 class IconTextButton extends StatelessWidget {
   const IconTextButton({
     super.key,

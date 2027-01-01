@@ -32,6 +32,9 @@ class Crystal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Fainter on a pale page, where the two tints would muddy clear glass.
+    final sheen = dark ? 0.25 : 0.10;
     final tone = enabled ? color : const Color(0xFF6A6A80);
     final glow = !enabled ? 0.0 : (hot ? 0.55 : (solid ? 0.30 : 0.12));
 
@@ -72,7 +75,7 @@ class Crystal extends StatelessWidget {
             ),
           // The hard lower edge that makes it look raised off the page.
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.55),
+            color: Colors.black.withValues(alpha: dark ? 0.55 : 0.22),
             blurRadius: 1,
             offset: Offset(0, down ? 0.5 : 2.5),
           ),
@@ -92,10 +95,10 @@ class Crystal extends StatelessWidget {
                     end: const Alignment(1, 0.6),
                     colors: [
                       const Color(0xFF66E0FF)
-                          .withValues(alpha: enabled ? 0.26 : 0),
+                          .withValues(alpha: enabled ? sheen : 0),
                       Colors.transparent,
                       const Color(0xFFB388FF)
-                          .withValues(alpha: enabled ? 0.24 : 0),
+                          .withValues(alpha: enabled ? sheen : 0),
                     ],
                   ),
                 ),
