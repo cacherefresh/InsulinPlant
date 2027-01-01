@@ -13,6 +13,7 @@ import 'pages/patent_page.dart';
 import 'pages/pitch_page.dart';
 import 'pages/publications_page.dart';
 import 'pages/sites_page.dart';
+import 'theme.dart';
 import 'widgets/common.dart';
 import 'widgets/how_it_works_panel.dart';
 
@@ -112,7 +113,10 @@ class _AppShellState extends State<AppShell> {
                 Text(
                   _layout == LayoutMode.auto ? 'auto' : '',
                   style: const TextStyle(
-                      fontSize: 8, height: 1.2, fontWeight: FontWeight.w600),
+                      fontFamily: Tone.mono,
+                      fontSize: 8,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -134,14 +138,28 @@ class _AppShellState extends State<AppShell> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 Flexible(
-                  child: Text(
-                    'I Need Funding!',
-                    textAlign: TextAlign.right,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: fundingGold,
-                          fontWeight: FontWeight.w700,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Tone.tint(fundingGold, 0.08),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: Tone.tint(fundingGold, 0.45)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Tone.tint(fundingGold, 0.18),
+                          blurRadius: 14,
                         ),
+                      ],
+                    ),
+                    child: Text(
+                      'I Need Funding!',
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: fundingGold,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -189,30 +207,34 @@ class _AppShellState extends State<AppShell> {
         ],
       ),
       bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          labelTextStyle: tightLabels
-              ? WidgetStateProperty.resolveWith(
-                  (states) => TextStyle(
-                    fontSize: 9,
-                    letterSpacing: -0.4,
-                    fontWeight: states.contains(WidgetState.selected)
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                  ),
-                )
-              : null,
-        ),
-        child: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
-          destinations: [
-            for (final t in _tabs)
-              NavigationDestination(
-                icon: Icon(t.icon),
-                selectedIcon: Icon(t.selectedIcon),
-                label: t.label,
-              ),
-          ],
+        // Start from the site theme: a bare NavigationBarThemeData here would
+        // replace it and lose the bar's colours.
+        data: Theme.of(context).navigationBarTheme.copyWith(
+              labelTextStyle: tightLabels
+                  ? WidgetStateProperty.resolveWith(
+                      (states) => navLabel(
+                        selected: states.contains(WidgetState.selected),
+                        tight: true,
+                      ),
+                    )
+                  : null,
+            ),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: Tone.line)),
+          ),
+          child: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: (i) => setState(() => _index = i),
+            destinations: [
+              for (final t in _tabs)
+                NavigationDestination(
+                  icon: Icon(t.icon),
+                  selectedIcon: Icon(t.selectedIcon),
+                  label: t.label,
+                ),
+            ],
+          ),
         ),
       ),
     );

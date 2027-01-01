@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../data/how_it_works.dart';
 import '../pages/publications_page.dart';
+import '../theme.dart';
 import 'common.dart';
 
-/// The green of our side of the work. Fixed rather than taken from the theme,
-/// so the glow reads the same in light and dark mode.
-const _ours = Color(0xFF3DDC84);
+/// The green of our side of the work.
+const _ours = Tone.accent;
 
 /// The purple of the fill-finish stage somebody else does.
-const _theirs = Color(0xFF7E57C2);
+const _theirs = Color(0xFFA78BFA);
 
 /// "In short": the route from plant to pharmacy, with our part in a glowing
 /// green box and the fill-finish part in a purple one.
@@ -38,7 +38,7 @@ class HowItWorksPanel extends StatelessWidget {
       children: [
         SizedBox(
           width: double.infinity,
-          child: FilledButton.tonalIcon(
+          child: FilledButton.icon(
             icon: const Icon(Icons.arrow_forward, size: 18),
             label: const Text('See how it works and other scientific publications'),
             iconAlignment: IconAlignment.end,
