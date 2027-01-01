@@ -5,10 +5,22 @@ anyone can read it, because they can.
 
 ## Branches
 
-- **`sanctuary` is the main branch.** Never commit to it directly.
-- **Every change goes on a feature branch cut from an up-to-date `sanctuary`:**
+Work flows one way: a feature branch into `development`, `development` into
+`sanctuary`, and `sanctuary` is tagged for release.
+
+```
+feature/<name>  ──▶  development  ──▶  sanctuary  ──▶  tag v0.1.0
+                                         └─ deploys the live site
+```
+
+- **`sanctuary` is the release branch, and it deploys.** Never commit to it
+  directly. A merge into it publishes https://insulinplant.cacherefresh.io
+- **`development` is where features are gathered** and tried together before a
+  release.
+- **Every change goes on a feature branch cut from an up-to-date
+  `development`:**
   ```sh
-  git checkout sanctuary
+  git checkout development
   git pull
   git checkout -b feature/<feature_name>
   ```
@@ -17,10 +29,37 @@ anyone can read it, because they can.
   - ✅ `feature/new_widget`, `feature/pitch_slide_edits`
   - ❌ `feature/new-widget`, `feature/NewWidget`, `new_widget`
 - One feature per branch.
-- **Agents do not push, open pull requests, or merge.** Rob does. Commit
+- **Agents do not push, open pull requests, merge, or tag.** Rob does. Commit
   locally and tell Rob the branch name.
-- After Rob merges and deletes a branch: switch to `sanctuary`, `git pull`,
+- After Rob merges and deletes a branch: switch to `development`, `git pull`,
   delete the local branch, and start the next feature from there.
+
+## Releases
+
+1. Rob opens a pull request from `development` into `sanctuary` and merges it.
+   That merge deploys the live site.
+2. Rob tags the merge commit on `sanctuary`:
+   ```sh
+   git checkout sanctuary
+   git pull
+   git tag -a v0.1.0 -m "v0.1.0"
+   git push origin v0.1.0
+   ```
+   Tags are `vMAJOR.MINOR.PATCH`. The first release is `v0.1.0`. Raise the
+   minor for new features, the patch for fixes only.
+3. **Back-merge `sanctuary` into `development` straight afterwards:**
+   ```sh
+   git checkout development
+   git merge origin/sanctuary
+   git push
+   ```
+
+**Why step 3 matters.** Merging a pull request writes a merge commit on the
+target branch only. That commit never travels back, so without the back-merge
+`sanctuary` reads as one commit ahead of `development` — and another after
+every release — while the files are identical. The back-merge joins the
+histories again and changes no file. If the two branches ever look out of step
+by a commit that changes nothing, this is why.
 
 ## What GitHub Actions does
 
@@ -31,6 +70,10 @@ anyone can read it, because they can.
 | Push to `feature/**` | Analyze, test, build |
 | Pull request into `sanctuary` | Analyze, test, build (must pass before merge) |
 | Merge into `sanctuary` | Analyze, test, build, then deploy to GitHub Pages at https://insulinplant.cacherefresh.io |
+
+Note that nothing runs when a feature merges into `development`: the workflow
+watches pull requests into `sanctuary` and pushes to `sanctuary` and
+`feature/**` only. Run the checks locally before merging there.
 
 **Run the same checks locally before committing:**
 ```sh
